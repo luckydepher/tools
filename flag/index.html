@@ -239,6 +239,7 @@
     background: rgba(255, 255, 255, .12); color: #fff;
     font-weight: 400; letter-spacing: 1px;
   }
+  .btn.done-btn { margin-top: 6px; font-weight: 800; letter-spacing: 3px; }
 
   .toggle {
     position: fixed; z-index: 11; right: 14px; bottom: 14px;
@@ -261,32 +262,32 @@
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  /* ─── 底部操作栏 ─── */
+  /* ─── 底部操作按钮 ─── */
   .action-bar {
     position: fixed; z-index: 4;
-    left: 50%; bottom: 16px; transform: translateX(-50%);
-    display: flex; gap: 8px; padding: 7px;
-    border-radius: 28px;
-    background: rgba(8, 6, 18, .55);
-    border: 1px solid rgba(167, 139, 250, .4);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    box-shadow: 0 10px 34px rgba(0, 0, 0, .45);
+    left: 50%; bottom: 18px; transform: translateX(-50%);
+    display: flex; gap: 10px;
   }
   .action-btn {
-    display: flex; align-items: center; gap: 6px;
-    padding: 10px 20px;
-    border: none; border-radius: 20px;
-    font-family: inherit; font-size: 14px; letter-spacing: 1px;
+    padding: 13px 38px;
+    border: none; border-radius: 999px;
+    font-family: inherit; font-size: 15px; font-weight: 700; letter-spacing: 2px;
     cursor: pointer; color: #dff3ff;
-    background: rgba(255, 255, 255, .1);
+    background: rgba(10, 8, 24, .72);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
     transition: .25s;
   }
-  .action-btn:hover { background: rgba(255, 255, 255, .2); }
-  .action-btn:active { transform: scale(.96); }
+  .action-btn:active { transform: scale(.95); }
   .action-btn.primary {
-    background: linear-gradient(120deg, #4fd8ff, #a78bfa);
-    color: #0b0b1c; font-weight: 700;
+    background: linear-gradient(120deg, #4fd8ff, #a78bfa 55%, #7c66ff);
+    color: #0b0b1c;
+    border: 1px solid rgba(220, 240, 255, .5);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, .5), 0 0 22px rgba(124, 102, 255, .5);
+    animation: btnBreathe 2.6s ease-in-out infinite;
+  }
+  @keyframes btnBreathe {
+    0%, 100% { box-shadow: 0 8px 26px rgba(0, 0, 0, .5), 0 0 18px rgba(124, 102, 255, .4); }
+    50% { box-shadow: 0 8px 26px rgba(0, 0, 0, .5), 0 0 32px rgba(124, 102, 255, .65); }
   }
 
   /* ─── 图片保存层 ─── */
@@ -364,6 +365,7 @@
   <div class="chips-label">热门 Flag（点一下填入空位）</div>
   <div class="chips" id="chips"></div>
   <button class="btn ghost" id="randomBtn" type="button">🎲 随机来三个</button>
+  <button class="btn done-btn" id="doneBtn" type="button">✅ 完成 · 看卡片效果</button>
 </aside>
 
 <button class="toggle" id="toggleBtn" type="button" title="打开工作台">⚙</button>
@@ -376,7 +378,6 @@
 <div class="img-overlay" id="imgOverlay" hidden>
   <div class="img-box">
     <img id="imgPreview" alt="生成的图片">
-    <p>长按图片，保存到相册</p>
     <a class="btn ghost" id="downloadLink" download="2027新年Flag卡.png">⬇ 下载图片</a>
     <button class="btn ghost" id="imgClose" type="button">关闭</button>
   </div>
@@ -486,6 +487,7 @@
   function hideEditor() { editor.classList.add("hidden"); toggleBtn.classList.remove("hidden"); }
   toggleBtn.addEventListener("click", showEditor);
   $("closeBtn").addEventListener("click", hideEditor);
+  $("doneBtn").addEventListener("click", hideEditor);
 
   const isCustomLink = params.has("name") || params.has("f1") ||
                        params.has("f2") || params.has("f3") || params.has("say");
@@ -743,14 +745,35 @@
     $("downloadLink").hidden = true;
   }
 
-  /* 💾 保存图片 */
+  /* 按平台显示操作入口：安卓给保存，iOS 给分享，电脑给保存 */
+  (function fitActions() {
+    const ua = navigator.userAgent;
+    if (ua.indexOf("Android") > -1) {
+      $("shareBtn").hidden = true;
+      $("saveBtnF").classList.add("primary");
+    } else if (/iPhone|iPad|iPod/.test(ua)) {
+      $("saveBtnF").hidden = true;
+    } else {
+      $("shareBtn").hidden = true;
+      $("saveBtnF").classList.add("primary");
+    }
+  })();
+
+  /* 💾 保存图片：微信内弹大图长按；安卓浏览器/电脑直接下载 */
   $("saveBtnF").addEventListener("click", () => {
     const cv = buildFlagCanvas();
     if (!cv) { toast("生成失败，请重试"); return; }
     flagToBlob(cv, blob => {
       if (!blob) { toast("保存失败，请重试"); return; }
-      showImageOverlay(blob);
-      if (navigator.userAgent.indexOf("MicroMessenger") === -1) downloadPng(blob);
+      const ua = navigator.userAgent;
+      const isAndroid = ua.indexOf("Android") > -1;
+      const isIOS = /iPhone|iPad|iPod/.test(ua);
+      const inWeChat = ua.indexOf("MicroMessenger") > -1;
+      if (!inWeChat && (isAndroid || !isIOS)) {
+        try { downloadPng(blob); } catch (e) { showImageOverlay(blob); }
+      } else {
+        showImageOverlay(blob);
+      }
     });
   });
 
