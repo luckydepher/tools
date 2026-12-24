@@ -242,6 +242,8 @@
   #linkBox { display: none; flex-direction: column; gap: 6px; }
   #linkBox.show { display: flex; }
   #linkBox input { font-size: 12px; }
+  .link-btns { display: flex; gap: 8px; }
+  .link-btns .btn { flex: 1; }
 
   .tip { font-size: 12px; color: rgba(255, 255, 255, .55); line-height: 1.8; }
 
@@ -265,6 +267,34 @@
     max-width: 86vw; text-align: center;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ─── 分享按钮与引导层 ─── */
+  .share-btn {
+    position: fixed; z-index: 4; left: 14px; bottom: 14px;
+    padding: 11px 18px; border-radius: 24px;
+    border: 2px solid rgba(79, 216, 255, .6);
+    background: rgba(10, 8, 24, .85); color: var(--cyan);
+    font-size: 14px; letter-spacing: 1px; cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .4);
+  }
+  .share-btn:active { transform: scale(.96); }
+  .share-guide {
+    position: fixed; z-index: 30; inset: 0;
+    background: rgba(0, 0, 0, .82);
+    display: flex; flex-direction: column; align-items: flex-end;
+    padding: 18px 22px; cursor: pointer;
+  }
+  .share-guide[hidden] { display: none; }
+  .share-arrow { font-size: 46px; color: #9fe8ff; animation: bob 1.2s ease-in-out infinite; margin-top: 4px; }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+  .share-tip {
+    margin-top: 10px; padding: 14px 18px; border-radius: 14px;
+    background: rgba(255, 255, 255, .12); color: #fff;
+    font-size: 15px; line-height: 2; text-align: right;
+  }
+  .share-tip span { color: rgba(255, 255, 255, .6); font-size: 12px; }
+  .share-close { margin-top: 14px; color: rgba(255, 255, 255, .55); font-size: 12px; }
 
   @media (max-width: 640px) {
     .editor { left: 12px; right: 12px; top: auto; width: auto; max-height: 62vh; }
@@ -329,13 +359,22 @@
 
   <div id="linkBox">
     <input id="linkInput" type="text" readonly>
-    <button class="btn ghost" id="copyBtn" type="button">复制链接</button>
-    <p class="tip" id="fileNote" hidden>⚠️ 当前链接是在本地/预览环境中生成的，无法分享；请上传到 GitHub 后在正式网址上生成。</p>
+    <div class="link-btns">
+      <button class="btn ghost" id="copyBtn" type="button">复制链接</button>
+      <button class="btn ghost" id="shareLinkBtn" type="button">📤 分享微信</button>
+    </div>
   </div>
 </aside>
 
 <button class="toggle" id="toggleBtn" type="button" title="打开工作台">⚙</button>
 <div class="toast" id="toast"></div>
+
+<button class="share-btn" id="shareBtn" type="button">📤 分享</button>
+<div class="share-guide" id="shareGuide" hidden>
+  <div class="share-arrow">↗️</div>
+  <div class="share-tip">把链接发到微信，打开页面后<br>点右上角「···」<br>选择「分享给朋友」或「分享到朋友圈」</div>
+  <div class="share-close">轻点任意位置关闭</div>
+</div>
 
 <script>
   const $ = id => document.getElementById(id);
@@ -465,14 +504,9 @@
 
     $("linkInput").value = url;
     $("linkBox").classList.add("show");
-    $("fileNote").hidden = shareable;
     copyText(url).then(ok => {
-      if (!shareable) {
-        toast("⚠️ 此链接仅在本机有效，不能分享；请到 GitHub 正式网址上生成");
-      } else {
-        toast(ok ? "✅ 专属 Flag 卡链接已生成并复制，快去分享吧！"
-                 : "链接已生成，请点「复制链接」手动复制");
-      }
+      toast(ok ? "✅ 专属 Flag 卡链接已生成并复制，快去分享吧！"
+               : "链接已生成，请点「复制链接」手动复制");
     });
   });
 
@@ -480,6 +514,35 @@
     copyText($("linkInput").value).then(ok =>
       toast(ok ? "✅ 已复制" : "请长按输入框手动复制"));
   });
+
+  /* ─── 分享到微信好友 / 朋友圈 ─── */
+  const shareBtn = $("shareBtn"), shareGuide = $("shareGuide");
+  const SHARE_TEXT = "我的 2027 新年 Flag，一起立起来！";
+
+  async function shareUrl(url) {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: SHARE_TEXT, text: SHARE_TEXT, url: url });
+        return true;
+      } catch (e) { /* 取消或失败，走引导层 */ }
+    }
+    return false;
+  }
+
+  shareBtn.addEventListener("click", async () => {
+    const ok = await shareUrl(location.href);
+    if (!ok) shareGuide.hidden = false;
+  });
+
+  $("shareLinkBtn").addEventListener("click", async () => {
+    const ok = await shareUrl($("linkInput").value);
+    if (!ok) {
+      copyText($("linkInput").value);
+      shareGuide.hidden = false;
+    }
+  });
+
+  shareGuide.addEventListener("click", () => { shareGuide.hidden = true; });
 
   /* ─── 元旦倒计时 ─── */
   const target = new Date("2027-01-01T00:00:00+08:00").getTime();
