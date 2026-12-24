@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2027 春节贺卡 · 羊年大吉</title>
+<!--
+  ═══════════════════════════════════════════════════
+  🧨 春节贺卡定制工具（2027 丁未羊年）
+  ✨ 支持：文字定制 + 照片定制 + 8种风格 + 自定义颜色
+
+  此文件为 GitHub Pages 上线文件（首页必须叫 index.html），
+  升级后重新上传覆盖同名文件即可，网址不变。
+
+  使用方式（卖家视角）：
+  1. 打开本页面，在右侧「定制工作台」填写买家的称呼、祝福语、落款
+  2. 选风格 → 点「生成专属链接」→ 链接已自动复制
+  3. 把链接发给买家，对方点开即是专属贺卡（烟花 + 倒计时）
+  4. 也可把链接贴到「草料二维码」生成二维码图片交付
+
+  想改默认文案：搜索 DEFAULTS 修改即可
+  ═══════════════════════════════════════════════════
+-->
+<style>
+  :root {
+    --bg1: #6b0a18;
+    --bg2: #a5132a;
+    --bg3: #7a0c1e;
+    --gold: #ffd700;
+    --gold2: #ffe98a;
+    --card-bg: rgba(255, 255, 255, .06);
+    --card-border: rgba(255, 215, 0, .55);
+  }
+  body[data-style="blue"] {
+    --bg1: #0a1637;
+    --bg2: #1c3a76;
+    --bg3: #0d1f4e;
+  }
+  body[data-style="green"]  { --bg1: #0d3b2e; --bg2: #1f6b4a; --bg3: #0a2f24; --gold: #9ae6b4; --gold2: #d6f5e3; }
+  body[data-style="purple"] { --bg1: #2a0f45; --bg2: #5b21b6; --bg3: #1e0b33; }
+  body[data-style="pink"]   { --bg1: #5c1030; --bg2: #c2255c; --bg3: #7a1238; --gold: #ffb6c1; --gold2: #ffe4ec; }
+  body[data-style="orange"] { --bg1: #7a2d0e; --bg2: #c2551f; --bg3: #5c1f08; }
+  body[data-style="beige"]  { --bg1: #4a3b2a; --bg2: #8a7050; --bg3: #33291c; }
+  body[data-style="black"]  { --bg1: #0b0b0f; --bg2: #23232b; --bg3: #050507; }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans SC", serif;
+    background: linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 55%, var(--bg3) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background .6s;
+  }
+
+  canvas { position: fixed; inset: 0; pointer-events: none; }
+  #fireworks { z-index: 1; }
+  #coins { z-index: 2; }
+
+  /* ─── 背景福字 ─── */
+  .bgfu {
+    position: fixed; z-index: 0; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: min(72vw, 72vh); font-weight: 900;
+    color: rgba(255, 215, 0, .07);
+    pointer-events: none;
+    animation: fuFloat 12s ease-in-out infinite;
+  }
+  @keyframes fuFloat {
+    0%, 100% { transform: translateY(0) rotate(-4deg) scale(1); }
+    50%      { transform: translateY(-14px) rotate(3deg) scale(1.03); }
+  }
+
+  /* ─── 灯笼 ─── */
+  .lantern {
+    position: fixed; top: -8px; z-index: 5;
+    width: 64px; display: flex; flex-direction: column; align-items: center;
+    transform-origin: top center;
+    animation: swing 3.4s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  .lantern-l { left: 3vw; }
+  .lantern-r { right: 3vw; animation-delay: -1.7s; }
+  @keyframes swing { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+  .l-string { width: 2px; height: 24px; background: #e8b64c; }
+  .l-cap {
+    width: 26px; height: 8px; border-radius: 4px;
+    background: linear-gradient(#f0c75e, #c98f2b);
+  }
+  .l-body {
+    width: 60px; height: 80px; margin-top: -2px;
+    border-radius: 50% 50% 50% 50% / 46% 46% 54% 54%;
+    background: radial-gradient(circle at 50% 32%, #ff8a5c, #e23b2e 62%, #a01a1a);
+    box-shadow: 0 0 26px rgba(255, 120, 60, .5), inset 0 -8px 16px rgba(0, 0, 0, .25);
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+  }
+  .l-body::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit;
+    background: repeating-linear-gradient(90deg, transparent 0 8px, rgba(255, 220, 120, .30) 8px 10px);
+  }
+  .l-body span {
+    position: relative; color: #ffe98a; font-size: 24px; font-weight: 700;
+    text-shadow: 0 0 10px rgba(255, 215, 0, .85);
+  }
+  .l-bottom {
+    width: 26px; height: 8px; margin-top: -2px; border-radius: 4px;
+    background: linear-gradient(#c98f2b, #f0c75e);
+  }
+  .l-tassel { width: 2px; height: 30px; background: #e8b64c; position: relative; }
+  .l-tassel::after {
+    content: ""; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+    width: 12px; height: 16px; border-radius: 0 0 8px 8px;
+    background: linear-gradient(#ffd700, #e23b2e);
+  }
+
+  /* ─── 卡片 ─── */
+  .card {
+    position: relative; z-index: 3;
+    width: min(92vw, 600px);
+    max-height: 94vh; overflow-y: auto;
+    padding: clamp(26px, 5vh, 46px) clamp(20px, 5vw, 52px);
+    text-align: center;
+    background: var(--card-bg);
+    border: 2px solid var(--card-border);
+    border-radius: 22px;
+    outline: 1px solid rgba(255, 215, 0, .35);
+    outline-offset: 7px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .15);
+    animation: cardIn 1.2s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(36px) scale(.96); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .year {
+    font-size: clamp(62px, 16vw, 96px);
+    font-weight: 900; letter-spacing: 8px; line-height: 1.15;
+    background: linear-gradient(120deg, var(--gold2), var(--gold), var(--gold2), var(--gold));
+    background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+    animation: shine 5s linear infinite;
+    filter: drop-shadow(0 0 20px rgba(255, 170, 90, .35));
+  }
+  @keyframes shine { to { background-position: 300% 0; } }
+
+  .festival {
+    margin-top: 4px;
+    font-size: clamp(26px, 6.5vw, 40px); font-weight: 700;
+    letter-spacing: 12px; text-indent: 12px;
+    color: var(--gold2);
+    text-shadow: 0 2px 18px rgba(255, 215, 0, .45);
+  }
+
+  .seal {
+    display: inline-block; margin-top: 14px;
+    padding: 6px 16px; border-radius: 10px;
+    border: 1.5px solid var(--gold);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 215, 0, .55);
+    color: var(--gold2); font-size: 14px; letter-spacing: 5px; text-indent: 5px;
+    transform: rotate(-2deg);
+  }
+
+  /* ─── 定制照片 ─── */
+  .photo-wrap { margin-top: 18px; display: flex; justify-content: center; }
+  .photo-wrap[hidden] { display: none; }
+  .photo-wrap img {
+    display: block;
+    width: 118px; height: 118px; object-fit: cover;
+    border-radius: 50%;
+    border: 3px solid var(--gold);
+    outline: 1px solid rgba(255, 215, 0, .5);
+    outline-offset: 4px;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, .45);
+  }
+  .photo-wrap.large img {
+    width: min(68vw, 420px); height: auto;
+    max-height: 50vh;
+    border-radius: 14px;
+    border-width: 4px;
+  }
+
+  .ornament {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    margin: 20px auto 4px; color: var(--gold2); font-size: 14px;
+  }
+  .ornament::before, .ornament::after {
+    content: ""; flex: 1; max-width: 100px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold2), transparent);
+  }
+
+  .to {
+    margin-top: 18px;
+    font-size: clamp(19px, 4.5vw, 23px); font-weight: 600;
+    color: #fff; letter-spacing: 2px;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, .35);
+  }
+
+  .blessing {
+    margin-top: 14px;
+    font-size: clamp(15px, 3.6vw, 18px);
+    line-height: 2.1; letter-spacing: 1.5px;
+    color: rgba(255, 245, 214, .95);
+    white-space: pre-line;
+  }
+
+  .from {
+    margin-top: 16px; text-align: right; padding-right: 8px;
+    font-size: 14px; letter-spacing: 2px;
+    color: rgba(255, 255, 255, .75);
+  }
+
+  .countdown-title {
+    margin-top: 26px;
+    font-size: 13px; letter-spacing: 4px;
+    color: rgba(255, 255, 255, .6);
+  }
+  .countdown {
+    display: flex; justify-content: center;
+    gap: clamp(8px, 2.5vw, 16px); margin-top: 12px;
+  }
+  .cd-box {
+    min-width: clamp(52px, 14vw, 70px);
+    padding: 10px 4px 8px; border-radius: 12px;
+    background: rgba(0, 0, 0, .3);
+    border: 1px solid rgba(255, 215, 0, .4);
+  }
+  .cd-num {
+    display: block;
+    font-size: clamp(22px, 5.5vw, 30px); font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold2);
+    text-shadow: 0 0 14px rgba(255, 215, 0, .5);
+  }
+  .cd-label {
+    display: block; margin-top: 3px;
+    font-size: 12px; letter-spacing: 2px;
+    color: rgba(255, 255, 255, .6);
+  }
+
+  .hint {
+    margin-top: 24px;
+    font-size: 13px; letter-spacing: 2px;
+    color: rgba(255, 255, 255, .5);
+    animation: breathe 3s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%, 100% { opacity: .35; }
+    50%      { opacity: .8; }
+  }
+
+  /* ─── 定制工作台 ─── */
+  .editor {
+    position: fixed; z-index: 10;
+    top: 12px; right: 12px; bottom: 12px; width: 320px;
+    padding: 16px; overflow-y: auto;
+    border-radius: 16px; color: #fff;
+    background: rgba(16, 12, 32, .82);
+    border: 1px solid rgba(255, 215, 0, .45);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex; flex-direction: column; gap: 10px;
+    font-size: 14px;
+  }
+  .editor.hidden { display: none; }
+
+  .editor h2 {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 16px; color: var(--gold2); margin: 0; letter-spacing: 1px;
+  }
+  .close-btn {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .08);
+    color: #fff; cursor: pointer; font-size: 14px; line-height: 1;
+  }
+  .editor label { display: flex; flex-direction: column; gap: 5px; color: rgba(255, 255, 255, .85); }
+  .editor input, .editor textarea {
+    background: rgba(255, 255, 255, .1);
+    border: 1px solid rgba(255, 255, 255, .25);
+    color: #fff; border-radius: 8px; padding: 8px 10px;
+    font-size: 14px; font-family: inherit;
+    user-select: text; -webkit-user-select: text;
+  }
+  .editor input:focus, .editor textarea:focus { outline: 1px solid var(--gold); }
+  .editor textarea { resize: vertical; min-height: 72px; }
+  .editor select {
+    background: rgba(255, 255, 255, .1);
+    border: 1px solid rgba(255, 255, 255, .25);
+    color: #fff; border-radius: 8px; padding: 8px 10px;
+    font-size: 14px; font-family: inherit;
+    user-select: text; -webkit-user-select: text;
+  }
+  .editor select option { color: #222; }
+  .editor select:focus { outline: 1px solid var(--gold); }
+
+  .photo-row { display: flex; gap: 8px; align-items: center; }
+  .photo-row .btn { flex: 1; padding: 9px; font-size: 14px; }
+  #photoPreview {
+    width: 64px; height: 64px; object-fit: cover;
+    border-radius: 50%; border: 2px solid var(--gold);
+    align-self: flex-start;
+  }
+  .photo-note { font-size: 12px; color: rgba(255, 255, 255, .6); }
+
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .swatches-label { color: rgba(255, 255, 255, .85); margin-bottom: -4px; }
+  .swatch {
+    flex: 1 1 22%; height: 34px; border-radius: 8px;
+    border: 2px solid transparent; cursor: pointer; transition: .2s;
+  }
+  .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px var(--gold); }
+  .swatch.red    { background: linear-gradient(160deg, #6b0a18, #a5132a); }
+  .swatch.blue   { background: linear-gradient(160deg, #0a1637, #1c3a76); }
+  .swatch.green  { background: linear-gradient(160deg, #0d3b2e, #1f6b4a); }
+  .swatch.purple { background: linear-gradient(160deg, #2a0f45, #5b21b6); }
+  .swatch.pink   { background: linear-gradient(160deg, #5c1030, #c2255c); }
+  .swatch.orange { background: linear-gradient(160deg, #7a2d0e, #c2551f); }
+  .swatch.beige  { background: linear-gradient(160deg, #4a3b2a, #8a7050); }
+  .swatch.black  { background: linear-gradient(160deg, #0b0b0f, #23232b); }
+  .swatch.custom { background: conic-gradient(#f5c33b, #e23b2e, #5b21b6, #1f6b4a, #f5c33b); }
+
+  .custom-row { display: flex; gap: 8px; }
+  .custom-row[hidden] { display: none; }
+  .custom-row label {
+    flex: 1; flex-direction: row; align-items: center;
+    font-size: 12px; gap: 6px; color: rgba(255, 255, 255, .85);
+  }
+  .custom-row input[type="color"] {
+    width: 44px; height: 30px; padding: 2px;
+    border: 1px solid rgba(255, 255, 255, .3); border-radius: 6px;
+    background: transparent; cursor: pointer;
+  }
+
+  .btn {
+    background: linear-gradient(120deg, #f5c33b, #d9941f);
+    color: #4a2600; border: none; border-radius: 10px;
+    padding: 11px; font-size: 15px; font-weight: 700; letter-spacing: 2px;
+    cursor: pointer; font-family: inherit;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn.ghost {
+    background: rgba(255, 255, 255, .12); color: #fff;
+    font-weight: 400; letter-spacing: 1px;
+  }
+
+  #linkBox { display: none; flex-direction: column; gap: 6px; }
+  #linkBox.show { display: flex; }
+  #linkBox input { font-size: 12px; }
+
+  .tip { font-size: 12px; color: rgba(255, 255, 255, .55); line-height: 1.8; }
+  .tip b { color: var(--gold2); }
+
+  .toggle {
+    position: fixed; z-index: 11; right: 14px; bottom: 14px;
+    width: 48px; height: 48px; border-radius: 50%;
+    border: 2px solid rgba(255, 215, 0, .6);
+    background: rgba(20, 14, 30, .85); color: var(--gold2);
+    font-size: 20px; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .4);
+  }
+  .toggle.hidden { display: none; }
+
+  .toast {
+    position: fixed; z-index: 20; left: 50%; bottom: 84px;
+    transform: translateX(-50%) translateY(16px);
+    background: rgba(0, 0, 0, .85); color: #ffe98a;
+    padding: 10px 20px; border-radius: 22px; font-size: 14px;
+    border: 1px solid rgba(255, 215, 0, .4);
+    opacity: 0; transition: .3s; pointer-events: none;
+    max-width: 86vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 640px) {
+    .editor { left: 12px; right: 12px; top: auto; width: auto; max-height: 62vh; }
+    .lantern { width: 50px; }
+    .l-body { width: 46px; height: 62px; }
+    .l-body span { font-size: 19px; }
+  }
+</style>
+</head>
+<body data-style="red">
+
+<canvas id="fireworks" aria-hidden="true"></canvas>
+<canvas id="coins" aria-hidden="true"></canvas>
+<div class="bgfu" aria-hidden="true">福</div>
+
+<div class="lantern lantern-l" aria-hidden="true">
+  <div class="l-string"></div><div class="l-cap"></div>
+  <div class="l-body"><span>福</span></div>
+  <div class="l-bottom"></div><div class="l-tassel"></div>
+</div>
+<div class="lantern lantern-r" aria-hidden="true">
+  <div class="l-string"></div><div class="l-cap"></div>
+  <div class="l-body"><span>福</span></div>
+  <div class="l-bottom"></div><div class="l-tassel"></div>
+</div>
+
+<main class="card">
+  <div class="year">2027</div>
+  <div class="festival">春节快乐</div>
+  <div class="seal">丁未年 · 羊年大吉</div>
+  <div class="photo-wrap" id="photoWrap" hidden>
+    <img id="photoImg" alt="定制照片">
+  </div>
+  <div class="ornament"><span>❖</span></div>
+  <div class="to" id="toText">致 亲爱的朋友：</div>
+  <div class="blessing" id="blessingText"></div>
+  <div class="from" id="fromText"></div>
+
+  <div class="countdown-title" id="countdownTitle">距 2027 年春节还有</div>
+  <div class="countdown">
+    <div class="cd-box"><span class="cd-num" id="cd-d">--</span><span class="cd-label">天</span></div>
+    <div class="cd-box"><span class="cd-num" id="cd-h">--</span><span class="cd-label">时</span></div>
+    <div class="cd-box"><span class="cd-num" id="cd-m">--</span><span class="cd-label">分</span></div>
+    <div class="cd-box"><span class="cd-num" id="cd-s">--</span><span class="cd-label">秒</span></div>
+  </div>
+
+  <p class="hint">🎆 点击任意位置，为 TA 放一场烟花</p>
+</main>
+
+<!-- ─── 定制工作台（卖家用） ─── -->
+<aside class="editor" id="editor">
+  <h2>🎨 贺卡定制工作台 <button class="close-btn" id="closeBtn" type="button">✕</button></h2>
+
+  <label>收卡人称呼
+    <input id="f-name" type="text" placeholder="如：小明 / 亲爱的妈妈（留空显示「亲爱的朋友」）">
+  </label>
+  <label>祝福语
+    <textarea id="f-blessing" placeholder="支持换行，留空则用默认祝福"></textarea>
+  </label>
+  <label>落款
+    <input id="f-from" type="text" placeholder="如：你的朋友 小红（留空不显示）">
+  </label>
+
+  <label>定制照片
+    <div class="photo-row">
+      <button class="btn ghost" id="photoPick" type="button">📷 选择照片</button>
+      <button class="btn ghost" id="photoClear" type="button" hidden>✕ 移除</button>
+    </div>
+    <input id="f-photo" type="file" accept="image/*" hidden>
+    <select id="f-psize">
+      <option value="small">小图 · 头像风（链接短，微信可直接发）</option>
+      <option value="large">大图 · 相框风（链接较长）</option>
+    </select>
+    <img id="photoPreview" alt="照片预览" hidden>
+    <span class="photo-note" id="photoNote" hidden></span>
+  </label>
+
+  <div class="swatches-label">贺卡风格</div>
+  <div class="swatches">
+    <button class="swatch red active" data-style="red" type="button" title="经典中国红"></button>
+    <button class="swatch blue" data-style="blue" type="button" title="黛蓝鎏金"></button>
+    <button class="swatch green" data-style="green" type="button" title="青绿烟雨"></button>
+    <button class="swatch purple" data-style="purple" type="button" title="紫气东来"></button>
+    <button class="swatch pink" data-style="pink" type="button" title="粉金浪漫"></button>
+    <button class="swatch orange" data-style="orange" type="button" title="暖阳橙金"></button>
+    <button class="swatch beige" data-style="beige" type="button" title="素雅米金"></button>
+    <button class="swatch black" data-style="black" type="button" title="墨黑鎏金"></button>
+    <button class="swatch custom" data-style="custom" type="button" title="自定义颜色"></button>
+  </div>
+  <div class="custom-row" id="customRow" hidden>
+    <label>背景主色 <input type="color" id="c-bg" value="#a5132a"></label>
+    <label>点缀金色 <input type="color" id="c-ac" value="#ffd700"></label>
+  </div>
+
+  <button class="btn" id="genBtn" type="button">🔗 生成专属链接</button>
+
+  <div id="linkBox">
+    <input id="linkInput" type="text" readonly>
+    <button class="btn ghost" id="copyBtn" type="button">复制链接</button>
+    <p class="tip" id="fileNote" hidden>⚠️ 当前链接是在本地/预览环境中生成的，无法分享给买家；请把本文件上传到 GitHub 并在正式网址上生成。</p>
+  </div>
+</aside>
+
+<button class="toggle" id="toggleBtn" type="button" title="打开定制工作台">⚙</button>
+<div class="toast" id="toast"></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  /* ─── 默认文案（可直接修改） ─── */
+  const DEFAULTS = {
+    name: "亲爱的朋友",
+    blessing: "祝您新春快乐，阖家幸福，\n万事如意，羊年大吉！",
+    from: "您的朋友",
+  };
+  const SPRING_TARGET = "2027-02-06T00:00:00+08:00"; /* 2027 春节 */
+
+  const params = new URLSearchParams(location.search);
+  const isCustomLink = params.has("name") || params.has("blessing") || params.has("photo");
+
+  /* ─── 卡片渲染 ─── */
+  const nameEl = $("f-name"), blessEl = $("f-blessing"), fromEl = $("f-from");
+  const toText = $("toText"), blessText = $("blessingText"), fromText = $("fromText");
+
+  function renderCard() {
+    const name = nameEl.value.trim() || DEFAULTS.name;
+    const blessing = blessEl.value.trim() || DEFAULTS.blessing;
+    const from = fromEl.value.trim();
+    toText.textContent = "致 " + name + "：";
+    blessText.textContent = blessing;
+    if (from) { fromText.textContent = "—— " + from; fromText.style.display = ""; }
+    else fromText.style.display = "none";
+  }
+
+  nameEl.value = params.get("name") || "";
+  blessEl.value = params.get("blessing") || "";
+  fromEl.value = params.get("from") || "";
+  renderCard();
+  [nameEl, blessEl, fromEl].forEach(el => el.addEventListener("input", renderCard));
+
+  /* ─── 风格切换 ─── */
+  const PRESET_STYLES = ["red", "blue", "green", "purple", "pink", "orange", "beige", "black"];
+  const customRow = $("customRow"), cBg = $("c-bg"), cAc = $("c-ac");
+
+  function hexToHsl(hex) {
+    const m = hex.replace("#", "");
+    const r = parseInt(m.slice(0, 2), 16) / 255;
+    const g = parseInt(m.slice(2, 4), 16) / 255;
+    const b = parseInt(m.slice(4, 6), 16) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0;
+    const l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    return { h: h, s: s, l: l };
+  }
+  const hslStr = (h, s, l) =>
+    "hsl(" + Math.round(h) + "," + Math.round(s * 100) + "%," + Math.round(l * 100) + "%)";
+
+  function applyCustom() {
+    const bg = hexToHsl(cBg.value), ac = hexToHsl(cAc.value);
+    document.body.style.setProperty("--bg1", hslStr(bg.h, Math.min(1, bg.s * 1.05), Math.max(.06, bg.l - .16)));
+    document.body.style.setProperty("--bg2", hslStr(bg.h, bg.s, bg.l));
+    document.body.style.setProperty("--bg3", hslStr(bg.h, Math.min(1, bg.s * 1.1), Math.max(.04, bg.l - .28)));
+    document.body.style.setProperty("--gold", cAc.value);
+    document.body.style.setProperty("--gold2", hslStr(ac.h, Math.min(1, ac.s * .9), Math.min(.95, ac.l + .22)));
+  }
+
+  function setStyle(s) {
+    document.body.dataset.style = s;
+    document.querySelectorAll(".swatch").forEach(b =>
+      b.classList.toggle("active", b.dataset.style === s));
+    ["--bg1", "--bg2", "--bg3", "--gold", "--gold2"].forEach(v =>
+      document.body.style.removeProperty(v));
+    if (s === "custom") {
+      customRow.hidden = false;
+      applyCustom();
+    } else {
+      customRow.hidden = true;
+    }
+  }
+
+  const styleParam = params.get("style");
+  if (PRESET_STYLES.indexOf(styleParam) !== -1) {
+    setStyle(styleParam);
+  } else if (styleParam === "custom") {
+    const bg = params.get("bg"), ac = params.get("ac");
+    if (bg) cBg.value = bg;
+    if (ac) cAc.value = ac;
+    setStyle("custom");
+  }
+  document.querySelectorAll(".swatch").forEach(b =>
+    b.addEventListener("click", () => setStyle(b.dataset.style)));
+  cBg.addEventListener("input", () => { if (document.body.dataset.style === "custom") applyCustom(); });
+  cAc.addEventListener("input", () => { if (document.body.dataset.style === "custom") applyCustom(); });
+
+  /* ─── 定制照片 ─── */
+  const photoWrap = $("photoWrap"), photoImg = $("photoImg");
+  const photoPick = $("photoPick"), photoClear = $("photoClear");
+  const photoFile = $("f-photo"), psizeSel = $("f-psize");
+  const photoPreview = $("photoPreview"), photoNote = $("photoNote");
+  let currentPhoto = null; /* { dataUrl, mode } */
+
+  function showPhoto(dataUrl, mode) {
+    currentPhoto = { dataUrl: dataUrl, mode: mode };
+    photoImg.src = dataUrl;
+    photoWrap.classList.toggle("large", mode === "large");
+    photoWrap.hidden = false;
+    photoPreview.src = dataUrl;
+    photoPreview.hidden = false;
+    photoClear.hidden = false;
+  }
+  function clearPhoto() {
+    currentPhoto = null;
+    photoWrap.hidden = true;
+    photoImg.removeAttribute("src");
+    photoPreview.hidden = true;
+    photoPreview.removeAttribute("src");
+    photoClear.hidden = true;
+    photoNote.hidden = true;
+    photoFile.value = "";
+  }
+
+  function compressImage(file, maxEdge, quality, cb) {
+    const img = new Image();
+    const objUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      cv.getContext("2d").drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(objUrl);
+      cb(cv.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = () => { URL.revokeObjectURL(objUrl); cb(null); };
+    img.src = objUrl;
+  }
+
+  photoPick.addEventListener("click", () => photoFile.click());
+  photoFile.addEventListener("change", () => {
+    const f = photoFile.files && photoFile.files[0];
+    if (!f) return;
+    const mode = psizeSel.value;
+    const edge = mode === "small" ? 160 : 600;
+    const quality = mode === "small" ? 0.72 : 0.7;
+    compressImage(f, edge, quality, dataUrl => {
+      if (!dataUrl) { toast("照片读取失败，请换一张试试"); return; }
+      const kb = Math.round(dataUrl.length * 0.75 / 1024);
+      showPhoto(dataUrl, mode);
+      photoNote.textContent = "已压缩至约 " + kb + " KB" +
+        (kb > 1.5 ? "（链接较长，微信可能发不出）" : "（微信可直接发链接）");
+      photoNote.hidden = false;
+    });
+  });
+  psizeSel.addEventListener("change", () => {
+    if (!currentPhoto) return;
+    if (photoFile.files && photoFile.files[0]) {
+      photoFile.dispatchEvent(new Event("change"));
+    } else {
+      currentPhoto.mode = psizeSel.value;
+      photoWrap.classList.toggle("large", psizeSel.value === "large");
+    }
+  });
+  photoClear.addEventListener("click", clearPhoto);
+
+  /* 从链接参数恢复照片 */
+  const photoParam = params.get("photo");
+  if (photoParam) {
+    const pmode = params.get("psize");
+    const mode = pmode === "large" ? "large" : "small";
+    showPhoto(photoParam, mode);
+    psizeSel.value = mode;
+  }
+
+  /* ─── 工作台开关 ─── */
+  const editor = $("editor"), toggleBtn = $("toggleBtn");
+  function showEditor() { editor.classList.remove("hidden"); toggleBtn.classList.add("hidden"); }
+  function hideEditor() { editor.classList.add("hidden"); toggleBtn.classList.remove("hidden"); }
+  toggleBtn.addEventListener("click", showEditor);
+  $("closeBtn").addEventListener("click", hideEditor);
+  if (isCustomLink) hideEditor();
+
+  /* ─── 生成专属链接 ─── */
+  let toastTimer;
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (_) {}
+      ta.remove();
+      return ok;
+    }
+  }
+
+  $("genBtn").addEventListener("click", () => {
+    const q = new URLSearchParams();
+    const n = nameEl.value.trim(), b = blessEl.value.trim(), f = fromEl.value.trim();
+    if (n) q.set("name", n);
+    if (b) q.set("blessing", b);
+    if (f) q.set("from", f);
+    q.set("style", document.body.dataset.style);
+    if (document.body.dataset.style === "custom") {
+      q.set("bg", cBg.value);
+      q.set("ac", cAc.value);
+    }
+    if (currentPhoto) {
+      q.set("photo", currentPhoto.dataUrl);
+      q.set("psize", currentPhoto.mode);
+    }
+
+    const protocol = location.protocol;
+    const shareable = protocol === "http:" || protocol === "https:";
+    const base = shareable
+      ? location.origin + location.pathname
+      : location.href.split("?")[0];
+    const url = base + (q.toString() ? "?" + q.toString() : "");
+
+    $("linkInput").value = url;
+    $("linkBox").classList.add("show");
+    $("fileNote").hidden = shareable;
+    copyText(url).then(ok => {
+      if (url.length > 2000) {
+        toast("⚠️ 链接约 " + url.length + " 字符，微信可能发不出；请改用「小图」模式");
+      } else if (!shareable) {
+        toast("⚠️ 此链接仅在本机有效，不能分享；请到 GitHub 正式网址上生成");
+      } else {
+        toast(ok ? "✅ 专属链接已生成并复制，发给买家即可！"
+                 : "链接已生成，请点「复制链接」手动复制");
+      }
+    });
+  });
+
+  $("copyBtn").addEventListener("click", () => {
+    copyText($("linkInput").value).then(ok =>
+      toast(ok ? "✅ 已复制" : "请长按输入框手动复制"));
+  });
+
+  /* ─── 春节倒计时 ─── */
+  const target = new Date(SPRING_TARGET).getTime();
+  const cdTitle = $("countdownTitle");
+  const cd = { d: $("cd-d"), h: $("cd-h"), m: $("cd-m"), s: $("cd-s") };
+  const pad = n => String(n).padStart(2, "0");
+
+  function tick() {
+    const diff = target - Date.now();
+    if (diff <= 0) {
+      cdTitle.textContent = "2027 春节已到！";
+      cd.d.textContent = "🎉"; cd.h.textContent = "🧨";
+      cd.m.textContent = "🐑"; cd.s.textContent = "🏮";
+      return;
+    }
+    const s = Math.floor(diff / 1000);
+    cd.d.textContent = pad(Math.floor(s / 86400));
+    cd.h.textContent = pad(Math.floor(s / 3600) % 24);
+    cd.m.textContent = pad(Math.floor(s / 60) % 60);
+    cd.s.textContent = pad(s % 60);
+  }
+  tick();
+  setInterval(tick, 500);
+
+  /* ─── 烟花 ─── */
+  const fCanvas = $("fireworks"), fctx = fCanvas.getContext("2d");
+  const cCanvas = $("coins"), cctx = cCanvas.getContext("2d");
+  let W = 0, H = 0;
+
+  function resizeCanvases() {
+    W = fCanvas.width = cCanvas.width = innerWidth;
+    H = fCanvas.height = cCanvas.height = innerHeight;
+  }
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const COLORS = ["#ffd700", "#ffe98a", "#ff5e62", "#ff8fab", "#ff9d6c", "#ffffff"];
+
+  class Particle {
+    constructor(x, y) {
+      this.x = x; this.y = y;
+      const ang = rand(0, Math.PI * 2), spd = rand(1.5, 8);
+      this.vx = Math.cos(ang) * spd;
+      this.vy = Math.sin(ang) * spd;
+      this.life = 1;
+      this.decay = rand(0.008, 0.02);
+      this.size = rand(1.5, 3.5);
+      this.color = pick(COLORS);
+    }
+    update() {
+      this.vx *= 0.985;
+      this.vy = this.vy * 0.985 + 0.06;
+      this.x += this.vx; this.y += this.vy;
+      this.life -= this.decay;
+    }
+    draw() {
+      if (this.life <= 0) return;
+      fctx.globalAlpha = Math.max(this.life, 0);
+      fctx.fillStyle = this.color;
+      fctx.beginPath();
+      fctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      fctx.fill();
+    }
+  }
+
+  class Rocket {
+    constructor(x = rand(W * 0.15, W * 0.85)) {
+      this.x = x; this.y = H + 12;
+      this.vx = rand(-1.2, 1.2);
+      this.vy = rand(-11.5, -9);
+      this.color = pick(COLORS);
+      this.trail = [];
+    }
+    update() {
+      this.trail.push({ x: this.x, y: this.y });
+      if (this.trail.length > 9) this.trail.shift();
+      this.vy += 0.22;
+      this.x += this.vx; this.y += this.vy;
+    }
+    draw() {
+      for (const t of this.trail) {
+        fctx.globalAlpha = 0.35;
+        fctx.fillStyle = "#ffffff";
+        fctx.beginPath();
+        fctx.arc(t.x, t.y, 1.4, 0, Math.PI * 2);
+        fctx.fill();
+      }
+      fctx.globalAlpha = 1;
+      fctx.fillStyle = this.color;
+      fctx.beginPath();
+      fctx.arc(this.x, this.y, 2.6, 0, Math.PI * 2);
+      fctx.fill();
+    }
+  }
+
+  const rockets = [], particles = [];
+
+  function explode(x, y) {
+    const n = Math.floor(rand(55, 95));
+    for (let i = 0; i < n; i++) particles.push(new Particle(x, y));
+  }
+  function launch(x) {
+    if (!W || !H) return;
+    rockets.push(new Rocket(x));
+  }
+
+  let lastAuto = performance.now(), nextGap = rand(700, 1400);
+
+  function fireLoop(now) {
+    fctx.clearRect(0, 0, W, H);
+
+    if (now - lastAuto > nextGap) {
+      launch(); lastAuto = now; nextGap = rand(650, 1350);
+    }
+
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      r.update();
+      if (r.vy >= 0) { explode(r.x, r.y); rockets.splice(i, 1); continue; }
+      r.draw();
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.update();
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      p.draw();
+    }
+    fctx.globalAlpha = 1;
+    requestAnimationFrame(fireLoop);
+  }
+  requestAnimationFrame(fireLoop);
+
+  /* 点击放烟花（工作台内的点击不触发） */
+  window.addEventListener("pointerdown", e => {
+    if (e.target.closest(".editor, .toggle, button, input, textarea, label, .swatch")) return;
+    launch(e.clientX);
+    if (Math.random() < 0.4) launch(rand(W * 0.1, W * 0.9));
+  });
+
+  /* ─── 铜钱飘落 ─── */
+  const coins = [];
+  function spawnCoin() {
+    coins.push({
+      x: rand(0, W), y: -24, r: rand(8, 15),
+      vy: rand(1.2, 2.6), spd: rand(0.8, 1.8), ph: rand(0, Math.PI * 2),
+      rot: rand(0, Math.PI), vr: rand(-0.02, 0.02), o: rand(.5, .85),
+    });
+  }
+  function drawCoin(c) {
+    cctx.save();
+    cctx.translate(c.x, c.y);
+    cctx.rotate(c.rot);
+    cctx.globalAlpha = c.o;
+    cctx.fillStyle = "#e9b93e";
+    cctx.strokeStyle = "#8a6214";
+    cctx.lineWidth = 1.5;
+    cctx.beginPath();
+    cctx.arc(0, 0, c.r, 0, Math.PI * 2);
+    cctx.fill(); cctx.stroke();
+    cctx.globalCompositeOperation = "destination-out";
+    const s = c.r * 0.42;
+    cctx.fillRect(-s, -s, s * 2, s * 2);
+    cctx.restore();
+  }
+  let lastCoin = 0;
+  function coinLoop(now) {
+    cctx.clearRect(0, 0, W, H);
+    if (now - lastCoin > 380) { spawnCoin(); lastCoin = now; }
+    for (let i = coins.length - 1; i >= 0; i--) {
+      const c = coins[i];
+      c.y += c.vy;
+      c.x += Math.sin(now / 1000 * c.spd + c.ph) * 0.4;
+      c.rot += c.vr;
+      if (c.y > H + 30) { coins.splice(i, 1); continue; }
+      drawCoin(c);
+    }
+    if (coins.length > 80) coins.splice(0, coins.length - 80);
+    requestAnimationFrame(coinLoop);
+  }
+
+  resizeCanvases();
+  requestAnimationFrame(coinLoop);
+  window.addEventListener("resize", resizeCanvases);
+</script>
+</body>
+</html>
