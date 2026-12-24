@@ -319,7 +319,7 @@
 <main class="card">
   <div class="subtitle">✦ NEW YEAR FLAGS ✦</div>
   <div class="big-year">2027</div>
-  <div class="owner" id="ownerText">小鹿 的新年 Flag</div>
+  <div class="owner" id="ownerText">我的新年 Flag</div>
 
   <div class="flags">
     <div class="flag"><span class="num">01</span><span class="txt" id="flag1Text"></span></div>
@@ -345,7 +345,7 @@
   <h2>🏁 Flag 卡工作台 <button class="close-btn" id="closeBtn" type="button">✕</button></h2>
 
   <label>你的名字
-    <input id="f-name" type="text" placeholder="如：小鹿">
+    <input id="f-name" type="text" placeholder="输入你的名字或昵称（留空显示「我的新年Flag」）">
   </label>
   <label>Flag 01
     <input id="f-f1" type="text" placeholder="如：💰 暴富暴富">
@@ -395,7 +395,6 @@
   ];
 
   const DEFAULTS = {
-    name: "小鹿",
     f1: "💰 暴富暴富",
     f2: "🏃 瘦十斤",
     f3: "❤️ 成功脱单",
@@ -434,8 +433,8 @@
         sloganText = $("sloganText");
 
   function render() {
-    const name = nameEl.value.trim() || "我";
-    ownerText.textContent = name + " 的新年 Flag";
+    const name = nameEl.value.trim();
+    ownerText.textContent = name ? name + " 的新年 Flag" : "我的新年 Flag";
     flag1Text.textContent = f1El.value.trim() || "💫 待定";
     flag2Text.textContent = f2El.value.trim() || "💫 待定";
     flag3Text.textContent = f3El.value.trim() || "💫 待定";
@@ -444,7 +443,7 @@
     sloganText.style.display = say ? "" : "none";
   }
 
-  nameEl.value = params.get("name") || DEFAULTS.name;
+  nameEl.value = params.get("name") || "";
   f1El.value = params.get("f1") || DEFAULTS.f1;
   f2El.value = params.get("f2") || DEFAULTS.f2;
   f3El.value = params.get("f3") || DEFAULTS.f3;
@@ -505,7 +504,9 @@
     try {
       const W = 1080, padX = 90;
       const FONT = "'PingFang SC','Microsoft YaHei','Hiragino Sans GB',sans-serif";
-      const name = nameEl.value.trim() || "我";
+      const owner = nameEl.value.trim()
+        ? nameEl.value.trim() + " 的新年 Flag"
+        : "我的新年 Flag";
       const f1 = f1El.value.trim() || "💫 待定";
       const f2 = f2El.value.trim() || "💫 待定";
       const f3 = f3El.value.trim() || "💫 待定";
@@ -582,7 +583,7 @@
       /* 主人 */
       ctx.fillStyle = "#c9d6f5";
       ctx.font = "400 40px " + FONT;
-      ctx.fillText(name + " 的新年 Flag", W / 2, y + 60);
+      ctx.fillText(owner, W / 2, y + 60);
       y += 90;
 
       /* 三条 Flag */
