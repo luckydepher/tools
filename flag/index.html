@@ -669,7 +669,41 @@
   }
 
   function flagToBlob(cv, cb) {
-    cv.toBlob(cb, "image/png");
+    const export2 = c => {
+      try {
+        c.toBlob(b => {
+          if (b) { cb(b); return; }
+          fallbackDataUrl(c, cb);
+        }, "image/png");
+      } catch (e) {
+        fallbackDataUrl(c, cb);
+      }
+    };
+    /* 超长图先缩小，避免低端手机内存不足 */
+    if (cv.height > 4000) {
+      try {
+        const s = 4000 / cv.height;
+        const small = document.createElement("canvas");
+        small.width = Math.round(cv.width * s);
+        small.height = 4000;
+        small.getContext("2d").drawImage(cv, 0, 0, small.width, small.height);
+        export2(small);
+      } catch (e) { export2(cv); }
+    } else {
+      export2(cv);
+    }
+  }
+
+  function fallbackDataUrl(cv, cb) {
+    try {
+      const dataUrl = cv.toDataURL("image/png");
+      const bin = atob(dataUrl.split(",")[1]);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      cb(new Blob([arr], { type: "image/png" }));
+    } catch (e) {
+      cb(null);
+    }
   }
 
   function showImageOverlay(blob) {
