@@ -13,10 +13,10 @@
   升级后重新上传覆盖同名文件即可，网址不变。
 
   使用方式（卖家视角）：
-  1. 打开本页面，在右侧「定制工作台」填写买家的称呼、祝福语、落款
-  2. 选风格 → 点「生成专属链接」→ 链接已自动复制
-  3. 把链接发给买家，对方点开即是专属贺卡（烟花 + 倒计时）
-  4. 也可把链接贴到「草料二维码」生成二维码图片交付
+  1. 在「定制工作台」填写称呼、祝福语、落款，选风格、配照片
+  2. 点「💾 保存图片」→ 微信内长按保存 / 电脑直接下载 PNG
+  3. 或点「📤 分享」→ 直接把贺卡图片发给买家或发朋友圈
+  4. 贺卡图片为 1080px 高清长图；烟花动画仅在网页中播放
 
   想改默认文案：搜索 DEFAULTS 修改即可
   ═══════════════════════════════════════════════════
@@ -122,6 +122,7 @@
   .card {
     position: relative; z-index: 3;
     width: min(92vw, 600px);
+    margin-bottom: 72px;
     max-height: 94vh; overflow-y: auto;
     padding: clamp(26px, 5vh, 46px) clamp(20px, 5vw, 52px);
     text-align: center;
@@ -308,7 +309,6 @@
     border-radius: 50%; border: 2px solid var(--gold);
     align-self: flex-start;
   }
-  .photo-note { font-size: 12px; color: rgba(255, 255, 255, .6); }
 
   .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
   .swatches-label { color: rgba(255, 255, 255, .85); margin-bottom: -4px; }
@@ -351,13 +351,6 @@
     font-weight: 400; letter-spacing: 1px;
   }
 
-  #linkBox { display: none; flex-direction: column; gap: 6px; }
-  #linkBox.show { display: flex; }
-  #linkBox input { font-size: 12px; }
-
-  .tip { font-size: 12px; color: rgba(255, 255, 255, .55); line-height: 1.8; }
-  .tip b { color: var(--gold2); }
-
   .toggle {
     position: fixed; z-index: 11; right: 14px; bottom: 14px;
     width: 48px; height: 48px; border-radius: 50%;
@@ -378,6 +371,50 @@
     max-width: 86vw; text-align: center;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ─── 底部操作栏 ─── */
+  .action-bar {
+    position: fixed; z-index: 4;
+    left: 50%; bottom: 16px; transform: translateX(-50%);
+    display: flex; gap: 8px; padding: 7px;
+    border-radius: 28px;
+    background: rgba(16, 10, 20, .55);
+    border: 1px solid rgba(255, 215, 0, .35);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 34px rgba(0, 0, 0, .45);
+  }
+  .action-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 10px 20px;
+    border: none; border-radius: 20px;
+    font-family: inherit; font-size: 14px; letter-spacing: 1px;
+    cursor: pointer; color: #ffe9c9;
+    background: rgba(255, 255, 255, .1);
+    transition: .25s;
+  }
+  .action-btn:hover { background: rgba(255, 255, 255, .2); }
+  .action-btn:active { transform: scale(.96); }
+  .action-btn.primary {
+    background: linear-gradient(120deg, #ffd76a, #d9941f);
+    color: #4a2600; font-weight: 700;
+  }
+
+  /* ─── 图片保存层 ─── */
+  .img-overlay {
+    position: fixed; z-index: 31; inset: 0;
+    background: rgba(0, 0, 0, .86);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .img-overlay[hidden] { display: none; }
+  .img-box { display: flex; flex-direction: column; gap: 14px; align-items: center; max-height: 100%; }
+  .img-box img {
+    max-width: min(92vw, 620px); max-height: 72vh;
+    border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, .6);
+  }
+  .img-box p { color: #fff; font-size: 14px; margin: 0; }
+  .img-box .btn { min-width: 120px; }
 
   @media (max-width: 640px) {
     .editor { left: 12px; right: 12px; top: auto; width: auto; max-height: 62vh; }
@@ -452,7 +489,6 @@
       <option value="large">大图 · 相框风（链接较长）</option>
     </select>
     <img id="photoPreview" alt="照片预览" hidden>
-    <span class="photo-note" id="photoNote" hidden></span>
   </label>
 
   <div class="swatches-label">贺卡风格</div>
@@ -471,18 +507,22 @@
     <label>背景主色 <input type="color" id="c-bg" value="#a5132a"></label>
     <label>点缀金色 <input type="color" id="c-ac" value="#ffd700"></label>
   </div>
-
-  <button class="btn" id="genBtn" type="button">🔗 生成专属链接</button>
-
-  <div id="linkBox">
-    <input id="linkInput" type="text" readonly>
-    <button class="btn ghost" id="copyBtn" type="button">复制链接</button>
-    <p class="tip" id="fileNote" hidden>⚠️ 当前链接是在本地/预览环境中生成的，无法分享给买家；请把本文件上传到 GitHub 并在正式网址上生成。</p>
-  </div>
 </aside>
 
 <button class="toggle" id="toggleBtn" type="button" title="打开定制工作台">⚙</button>
 <div class="toast" id="toast"></div>
+
+<div class="action-bar">
+  <button class="action-btn" id="saveBtnF" type="button">🖼 珍藏贺卡</button>
+  <button class="action-btn primary" id="shareBtn" type="button">💌 分享心意</button>
+</div>
+<div class="img-overlay" id="imgOverlay" hidden>
+  <div class="img-box">
+    <img id="imgPreview" alt="生成的图片">
+    <p>长按图片保存到相册，即可发朋友圈</p>
+    <button class="btn ghost" id="imgClose" type="button">关闭</button>
+  </div>
+</div>
 
 <script>
   const $ = id => document.getElementById(id);
@@ -584,7 +624,7 @@
   const photoWrap = $("photoWrap"), photoImg = $("photoImg");
   const photoPick = $("photoPick"), photoClear = $("photoClear");
   const photoFile = $("f-photo"), psizeSel = $("f-psize");
-  const photoPreview = $("photoPreview"), photoNote = $("photoNote");
+  const photoPreview = $("photoPreview");
   let currentPhoto = null; /* { dataUrl, mode } */
 
   function showPhoto(dataUrl, mode) {
@@ -603,7 +643,6 @@
     photoPreview.hidden = true;
     photoPreview.removeAttribute("src");
     photoClear.hidden = true;
-    photoNote.hidden = true;
     photoFile.value = "";
   }
 
@@ -633,11 +672,7 @@
     const quality = mode === "small" ? 0.72 : 0.7;
     compressImage(f, edge, quality, dataUrl => {
       if (!dataUrl) { toast("照片读取失败，请换一张试试"); return; }
-      const kb = Math.round(dataUrl.length * 0.75 / 1024);
       showPhoto(dataUrl, mode);
-      photoNote.textContent = "已压缩至约 " + kb + " KB" +
-        (kb > 1.5 ? "（链接较长，微信可能发不出）" : "（微信可直接发链接）");
-      photoNote.hidden = false;
     });
   });
   psizeSel.addEventListener("change", () => {
@@ -668,7 +703,7 @@
   $("closeBtn").addEventListener("click", hideEditor);
   if (isCustomLink) hideEditor();
 
-  /* ─── 生成专属链接 ─── */
+  /* ─── 提示与复制工具 ─── */
   let toastTimer;
   function toast(msg) {
     const t = $("toast");
@@ -692,47 +727,262 @@
     }
   }
 
-  $("genBtn").addEventListener("click", () => {
-    const q = new URLSearchParams();
-    const n = nameEl.value.trim(), b = blessEl.value.trim(), f = fromEl.value.trim();
-    if (n) q.set("name", n);
-    if (b) q.set("blessing", b);
-    if (f) q.set("from", f);
-    q.set("style", document.body.dataset.style);
-    if (document.body.dataset.style === "custom") {
-      q.set("bg", cBg.value);
-      q.set("ac", cAc.value);
+  /* ─── 保存贺卡为图片 ─── */
+  function hexA(hex, a) {
+    const m = hex.replace("#", "");
+    if (m.length < 6) return "rgba(255,255,255," + a + ")";
+    const r = parseInt(m.slice(0, 2), 16);
+    const g = parseInt(m.slice(2, 4), 16);
+    const b = parseInt(m.slice(4, 6), 16);
+    return "rgba(" + r + "," + g + "," + b + "," + a + ")";
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function wrapText(ctx, text, maxW) {
+    const out = [];
+    let cur = "";
+    for (const ch of text) {
+      if (ctx.measureText(cur + ch).width > maxW) { out.push(cur); cur = ch; }
+      else cur += ch;
     }
-    if (currentPhoto) {
-      q.set("photo", currentPhoto.dataUrl);
-      q.set("psize", currentPhoto.mode);
-    }
+    if (cur) out.push(cur);
+    return out;
+  }
 
-    const protocol = location.protocol;
-    const shareable = protocol === "http:" || protocol === "https:";
-    const base = shareable
-      ? location.origin + location.pathname
-      : location.href.split("?")[0];
-    const url = base + (q.toString() ? "?" + q.toString() : "");
+  function buildCardCanvas() {
+    try {
+      const cs = getComputedStyle(document.body);
+      const bg1 = cs.getPropertyValue("--bg1").trim() || "#6b0a18";
+      const bg2 = cs.getPropertyValue("--bg2").trim() || "#a5132a";
+      const bg3 = cs.getPropertyValue("--bg3").trim() || "#7a0c1e";
+      const gold = cs.getPropertyValue("--gold").trim() || "#ffd700";
+      const gold2 = cs.getPropertyValue("--gold2").trim() || "#ffe98a";
 
-    $("linkInput").value = url;
-    $("linkBox").classList.add("show");
-    $("fileNote").hidden = shareable;
-    copyText(url).then(ok => {
-      if (url.length > 2000) {
-        toast("⚠️ 链接约 " + url.length + " 字符，微信可能发不出；请改用「小图」模式");
-      } else if (!shareable) {
-        toast("⚠️ 此链接仅在本机有效，不能分享；请到 GitHub 正式网址上生成");
-      } else {
-        toast(ok ? "✅ 专属链接已生成并复制，发给买家即可！"
-                 : "链接已生成，请点「复制链接」手动复制");
+      const W = 1080, padX = 90;
+      const FONT = "'PingFang SC','Microsoft YaHei','Hiragino Sans GB',sans-serif";
+      const name = nameEl.value.trim() || DEFAULTS.name;
+      const from = fromEl.value.trim();
+      const photoOn = !photoWrap.hidden && photoImg.getAttribute("src");
+      const photoLarge = photoWrap.classList.contains("large");
+
+      const cv0 = document.createElement("canvas");
+      const tctx = cv0.getContext("2d");
+      tctx.font = "400 40px " + FONT;
+      const lines = [];
+      (blessEl.value.trim() || DEFAULTS.blessing).split("\n").forEach(l => {
+        wrapText(tctx, l, W - padX * 2 - 80).forEach(w => lines.push(w));
+      });
+
+      const photoH = photoOn ? (photoLarge ? 880 : 340) : 0;
+      const H = 80 + 230 + 100 + 110 + photoH + 100 + lines.length * 86 + 80 + 230 + 110 + 70;
+
+      const cv = document.createElement("canvas");
+      cv.width = W; cv.height = H;
+      const ctx = cv.getContext("2d");
+
+      /* 背景 */
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, bg1); bg.addColorStop(.55, bg2); bg.addColorStop(1, bg3);
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      /* 福字水印 */
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = hexA(gold, .07);
+      ctx.font = "900 500px " + FONT;
+      ctx.fillText("福", W / 2, H / 2);
+
+      /* 卡片面板 */
+      ctx.fillStyle = "rgba(255,255,255,.06)";
+      roundRect(ctx, 56, 36, W - 112, H - 72, 40);
+      ctx.fill();
+      ctx.strokeStyle = hexA(gold, .55);
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      roundRect(ctx, 84, 64, W - 168, H - 128, 32);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      let y = 80;
+      ctx.textBaseline = "alphabetic";
+
+      /* 年份 */
+      const yg = ctx.createLinearGradient(W / 2 - 300, 0, W / 2 + 300, 0);
+      yg.addColorStop(0, gold2); yg.addColorStop(.5, gold); yg.addColorStop(1, gold2);
+      ctx.fillStyle = yg;
+      ctx.font = "900 190px " + FONT;
+      ctx.fillText("2027", W / 2, y + 180);
+      y += 230;
+
+      /* 节日 */
+      ctx.fillStyle = gold2;
+      ctx.font = "700 64px " + FONT;
+      ctx.letterSpacing = "26px";
+      ctx.fillText("春节快乐", W / 2 + 13, y + 72);
+      ctx.letterSpacing = "0px";
+      y += 100;
+
+      /* 印章 */
+      ctx.font = "400 28px " + FONT;
+      const sealTxt = "丁未年 · 羊年大吉";
+      const sealW = ctx.measureText(sealTxt).width + 70;
+      roundRect(ctx, W / 2 - sealW / 2, y + 5, sealW, 64, 14);
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = gold2;
+      ctx.textBaseline = "middle";
+      ctx.fillText(sealTxt, W / 2, y + 37);
+      ctx.textBaseline = "alphabetic";
+      y += 105;
+
+      /* 照片 */
+      if (photoOn) {
+        ctx.save();
+        if (photoLarge) {
+          let pw = Math.min(photoImg.naturalWidth || 600, 760);
+          let ph = (photoImg.naturalHeight || 600) * (pw / (photoImg.naturalWidth || 600));
+          if (ph > 800) { ph = 800; pw = pw * (800 / ph); }
+          const px = (W - pw) / 2, py = y + 10;
+          roundRect(ctx, px, py, pw, ph, 24);
+          ctx.clip();
+          ctx.drawImage(photoImg, px, py, pw, ph);
+        } else {
+          ctx.beginPath();
+          ctx.arc(W / 2, y + 170, 160, 0, Math.PI * 2);
+          ctx.strokeStyle = gold;
+          ctx.lineWidth = 6;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(W / 2, y + 170, 148, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(photoImg, W / 2 - 160, y + 10, 320, 320);
+        }
+        ctx.restore();
+        y += photoH;
       }
+
+      /* 称呼 */
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "600 44px " + FONT;
+      ctx.textAlign = "center";
+      ctx.fillText("致 " + name + "：", W / 2, y + 70);
+      y += 100;
+
+      /* 祝福语 */
+      ctx.fillStyle = "rgba(255,245,214,.95)";
+      ctx.font = "400 40px " + FONT;
+      for (let i = 0; i < lines.length; i++) {
+        ctx.fillText(lines[i], W / 2, y + 58 + i * 86);
+      }
+      y += lines.length * 86;
+
+      /* 落款 */
+      if (from) {
+        ctx.fillStyle = "rgba(255,255,255,.75)";
+        ctx.font = "400 30px " + FONT;
+        ctx.textAlign = "right";
+        ctx.fillText("—— " + from, W - padX, y + 48);
+        ctx.textAlign = "center";
+      }
+      y += 80;
+
+      /* 倒计时 */
+      ctx.fillStyle = "rgba(255,255,255,.6)";
+      ctx.font = "400 26px " + FONT;
+      ctx.letterSpacing = "8px";
+      ctx.fillText(cdTitle.textContent, W / 2 + 4, y + 34);
+      ctx.letterSpacing = "0px";
+      const boxW = 170, boxH = 150, gap = 30;
+      const bx0 = (W - boxW * 4 - gap * 3) / 2;
+      const nums = [cd.d.textContent, cd.h.textContent, cd.m.textContent, cd.s.textContent];
+      const labs = ["天", "时", "分", "秒"];
+      for (let i = 0; i < 4; i++) {
+        const bx = bx0 + i * (boxW + gap), by = y + 64;
+        ctx.fillStyle = "rgba(0,0,0,.3)";
+        roundRect(ctx, bx, by, boxW, boxH, 24);
+        ctx.fill();
+        ctx.strokeStyle = hexA(gold, .4);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = gold2;
+        ctx.font = "800 60px " + FONT;
+        ctx.textBaseline = "middle";
+        ctx.fillText(nums[i], bx + boxW / 2, by + 68);
+        ctx.fillStyle = "rgba(255,255,255,.6)";
+        ctx.font = "400 22px " + FONT;
+        ctx.fillText(labs[i], bx + boxW / 2, by + 122);
+        ctx.textBaseline = "alphabetic";
+      }
+      y += 230;
+
+      /* 底部提示 */
+      ctx.fillStyle = "rgba(255,255,255,.5)";
+      ctx.font = "400 26px " + FONT;
+      ctx.fillText("🎆 点击任意位置，为 TA 放一场烟花", W / 2, y + 40);
+
+      return cv;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function cardToBlob(cv, cb) {
+    cv.toBlob(cb, "image/png");
+  }
+
+  function showImageOverlay(blob) {
+    const url = URL.createObjectURL(blob);
+    $("imgPreview").src = url;
+    $("imgOverlay").hidden = false;
+  }
+
+  function downloadPng(blob) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "2027春节贺卡.png";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  const imgOverlay = $("imgOverlay");
+  $("imgClose").addEventListener("click", () => { imgOverlay.hidden = true; });
+  imgOverlay.addEventListener("click", e => { if (e.target === imgOverlay) imgOverlay.hidden = true; });
+
+  /* 💾 保存图片 */
+  $("saveBtnF").addEventListener("click", () => {
+    const cv = buildCardCanvas();
+    if (!cv) { toast("生成失败，请重试"); return; }
+    cardToBlob(cv, blob => {
+      if (!blob) { toast("保存失败，请重试"); return; }
+      showImageOverlay(blob);
+      if (navigator.userAgent.indexOf("MicroMessenger") === -1) downloadPng(blob);
     });
   });
 
-  $("copyBtn").addEventListener("click", () => {
-    copyText($("linkInput").value).then(ok =>
-      toast(ok ? "✅ 已复制" : "请长按输入框手动复制"));
+  /* 📤 分享：直接分享图片（微信好友/朋友圈），不支持时走长按保存 */
+  $("shareBtn").addEventListener("click", () => {
+    const cv = buildCardCanvas();
+    if (!cv) { toast("生成失败，请重试"); return; }
+    cardToBlob(cv, async blob => {
+      if (!blob) { toast("生成失败，请重试"); return; }
+      const file = new File([blob], "2027春节贺卡.png", { type: "image/png" });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: "2027 春节贺卡 · 送给你的专属祝福" });
+          return;
+        } catch (e) { /* 用户取消 */ }
+      }
+      showImageOverlay(blob);
+    });
   });
 
   /* ─── 春节倒计时 ─── */
@@ -869,7 +1119,7 @@
 
   /* 点击放烟花（工作台内的点击不触发） */
   window.addEventListener("pointerdown", e => {
-    if (e.target.closest(".editor, .toggle, button, input, textarea, label, .swatch")) return;
+    if (e.target.closest(".editor, .toggle, .img-overlay, button, input, textarea, label, .swatch")) return;
     launch(e.clientX);
     if (Math.random() < 0.4) launch(rand(W * 0.1, W * 0.9));
   });

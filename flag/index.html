@@ -14,7 +14,7 @@
   使用方式：
   1. 右侧工作台填名字 + 3 个新年 Flag + 一句打气的话
   2. 可点热门 Flag 一键填入，或点 🎲 随机来三个
-  3. 点「生成专属链接」→ 分享到朋友圈/小红书
+  3. 点「💾 保存图片」存高清图，或「📤 分享」直接发微信/朋友圈
 
   想改热门 Flag 库：搜索 FLAG_POOL 修改即可
   ═══════════════════════════════════════════════════
@@ -67,6 +67,7 @@
   .card {
     position: relative; z-index: 3;
     width: min(92vw, 560px);
+    margin-bottom: 72px;
     max-height: 94vh; overflow-y: auto;
     padding: clamp(26px, 5vh, 46px) clamp(20px, 5vw, 48px);
     text-align: center;
@@ -239,14 +240,6 @@
     font-weight: 400; letter-spacing: 1px;
   }
 
-  #linkBox { display: none; flex-direction: column; gap: 6px; }
-  #linkBox.show { display: flex; }
-  #linkBox input { font-size: 12px; }
-  .link-btns { display: flex; gap: 8px; }
-  .link-btns .btn { flex: 1; }
-
-  .tip { font-size: 12px; color: rgba(255, 255, 255, .55); line-height: 1.8; }
-
   .toggle {
     position: fixed; z-index: 11; right: 14px; bottom: 14px;
     width: 48px; height: 48px; border-radius: 50%;
@@ -268,33 +261,49 @@
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  /* ─── 分享按钮与引导层 ─── */
-  .share-btn {
-    position: fixed; z-index: 4; left: 14px; bottom: 14px;
-    padding: 11px 18px; border-radius: 24px;
-    border: 2px solid rgba(79, 216, 255, .6);
-    background: rgba(10, 8, 24, .85); color: var(--cyan);
-    font-size: 14px; letter-spacing: 1px; cursor: pointer;
-    font-family: inherit;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, .4);
+  /* ─── 底部操作栏 ─── */
+  .action-bar {
+    position: fixed; z-index: 4;
+    left: 50%; bottom: 16px; transform: translateX(-50%);
+    display: flex; gap: 8px; padding: 7px;
+    border-radius: 28px;
+    background: rgba(8, 6, 18, .55);
+    border: 1px solid rgba(167, 139, 250, .4);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 34px rgba(0, 0, 0, .45);
   }
-  .share-btn:active { transform: scale(.96); }
-  .share-guide {
-    position: fixed; z-index: 30; inset: 0;
-    background: rgba(0, 0, 0, .82);
-    display: flex; flex-direction: column; align-items: flex-end;
-    padding: 18px 22px; cursor: pointer;
+  .action-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 10px 20px;
+    border: none; border-radius: 20px;
+    font-family: inherit; font-size: 14px; letter-spacing: 1px;
+    cursor: pointer; color: #dff3ff;
+    background: rgba(255, 255, 255, .1);
+    transition: .25s;
   }
-  .share-guide[hidden] { display: none; }
-  .share-arrow { font-size: 46px; color: #9fe8ff; animation: bob 1.2s ease-in-out infinite; margin-top: 4px; }
-  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
-  .share-tip {
-    margin-top: 10px; padding: 14px 18px; border-radius: 14px;
-    background: rgba(255, 255, 255, .12); color: #fff;
-    font-size: 15px; line-height: 2; text-align: right;
+  .action-btn:hover { background: rgba(255, 255, 255, .2); }
+  .action-btn:active { transform: scale(.96); }
+  .action-btn.primary {
+    background: linear-gradient(120deg, #4fd8ff, #a78bfa);
+    color: #0b0b1c; font-weight: 700;
   }
-  .share-tip span { color: rgba(255, 255, 255, .6); font-size: 12px; }
-  .share-close { margin-top: 14px; color: rgba(255, 255, 255, .55); font-size: 12px; }
+
+  /* ─── 图片保存层 ─── */
+  .img-overlay {
+    position: fixed; z-index: 31; inset: 0;
+    background: rgba(0, 0, 0, .86);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .img-overlay[hidden] { display: none; }
+  .img-box { display: flex; flex-direction: column; gap: 14px; align-items: center; max-height: 100%; }
+  .img-box img {
+    max-width: min(92vw, 620px); max-height: 72vh;
+    border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, .6);
+  }
+  .img-box p { color: #fff; font-size: 14px; margin: 0; }
+  .img-box .btn { min-width: 120px; }
 
   @media (max-width: 640px) {
     .editor { left: 12px; right: 12px; top: auto; width: auto; max-height: 62vh; }
@@ -354,26 +363,21 @@
   <div class="chips-label">热门 Flag（点一下填入空位）</div>
   <div class="chips" id="chips"></div>
   <button class="btn ghost" id="randomBtn" type="button">🎲 随机来三个</button>
-
-  <button class="btn" id="genBtn" type="button">🔗 生成专属链接</button>
-
-  <div id="linkBox">
-    <input id="linkInput" type="text" readonly>
-    <div class="link-btns">
-      <button class="btn ghost" id="copyBtn" type="button">复制链接</button>
-      <button class="btn ghost" id="shareLinkBtn" type="button">📤 分享微信</button>
-    </div>
-  </div>
 </aside>
 
 <button class="toggle" id="toggleBtn" type="button" title="打开工作台">⚙</button>
 <div class="toast" id="toast"></div>
 
-<button class="share-btn" id="shareBtn" type="button">📤 分享</button>
-<div class="share-guide" id="shareGuide" hidden>
-  <div class="share-arrow">↗️</div>
-  <div class="share-tip">把链接发到微信，打开页面后<br>点右上角「···」<br>选择「分享给朋友」或「分享到朋友圈」</div>
-  <div class="share-close">轻点任意位置关闭</div>
+<div class="action-bar">
+  <button class="action-btn" id="saveBtnF" type="button">🌟 存下Flag</button>
+  <button class="action-btn primary" id="shareBtn" type="button">🚀 分享Flag</button>
+</div>
+<div class="img-overlay" id="imgOverlay" hidden>
+  <div class="img-box">
+    <img id="imgPreview" alt="生成的图片">
+    <p>长按图片保存到相册，即可发朋友圈</p>
+    <button class="btn ghost" id="imgClose" type="button">关闭</button>
+  </div>
 </div>
 
 <script>
@@ -486,63 +490,233 @@
                        params.has("f2") || params.has("f3") || params.has("say");
   if (isCustomLink) hideEditor();
 
-  /* ─── 生成专属链接 ─── */
-  $("genBtn").addEventListener("click", () => {
-    const q = new URLSearchParams();
-    q.set("name", nameEl.value.trim() || DEFAULTS.name);
-    q.set("f1", f1El.value.trim());
-    q.set("f2", f2El.value.trim());
-    q.set("f3", f3El.value.trim());
-    if (sayEl.value.trim()) q.set("say", sayEl.value.trim());
+  /* ─── 保存 Flag 卡为图片 ─── */
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
 
-    const protocol = location.protocol;
-    const shareable = protocol === "http:" || protocol === "https:";
-    const base = shareable
-      ? location.origin + location.pathname
-      : location.href.split("?")[0];
-    const url = base + "?" + q.toString();
+  function buildFlagCanvas() {
+    try {
+      const W = 1080, padX = 90;
+      const FONT = "'PingFang SC','Microsoft YaHei','Hiragino Sans GB',sans-serif";
+      const name = nameEl.value.trim() || "我";
+      const f1 = f1El.value.trim() || "💫 待定";
+      const f2 = f2El.value.trim() || "💫 待定";
+      const f3 = f3El.value.trim() || "💫 待定";
+      const say = sayEl.value.trim();
+      const sayH = say ? 90 : 0;
 
-    $("linkInput").value = url;
-    $("linkBox").classList.add("show");
-    copyText(url).then(ok => {
-      toast(ok ? "✅ 专属 Flag 卡链接已生成并复制，快去分享吧！"
-               : "链接已生成，请点「复制链接」手动复制");
+      const H = 80 + 70 + 230 + 90 + (3 * 118 + 2 * 24) + sayH + 230 + 110 + 70;
+
+      const cv = document.createElement("canvas");
+      cv.width = W; cv.height = H;
+      const ctx = cv.getContext("2d");
+
+      /* 背景 */
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, "#05060f");
+      bg.addColorStop(.42, "#101a3d");
+      bg.addColorStop(.78, "#241245");
+      bg.addColorStop(1, "#150a2c");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      /* 星空点缀 */
+      for (let i = 0; i < 90; i++) {
+        ctx.globalAlpha = .2 + Math.random() * .7;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(Math.random() * W, Math.random() * H, .8 + Math.random() * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const hues = [195, 255, 265, 320];
+      for (let i = 0; i < 26; i++) {
+        ctx.globalAlpha = .15 + Math.random() * .35;
+        ctx.fillStyle = "hsla(" + hues[i % 4] + ",90%,75%,1)";
+        ctx.beginPath();
+        ctx.arc(Math.random() * W, Math.random() * H, 2 + Math.random() * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      /* 卡片面板 */
+      ctx.fillStyle = "rgba(255,255,255,.05)";
+      roundRect(ctx, 56, 36, W - 112, H - 72, 40);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.16)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      roundRect(ctx, 84, 64, W - 168, H - 128, 32);
+      ctx.strokeStyle = "rgba(167,139,250,.35)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      let y = 80;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+
+      /* 小标题 */
+      ctx.fillStyle = "#4fd8ff";
+      ctx.font = "400 24px " + FONT;
+      ctx.letterSpacing = "12px";
+      ctx.fillText("✦ NEW YEAR FLAGS ✦", W / 2 + 6, y + 40);
+      ctx.letterSpacing = "0px";
+      y += 70;
+
+      /* 年份 */
+      const yg = ctx.createLinearGradient(W / 2 - 320, 0, W / 2 + 320, 0);
+      yg.addColorStop(0, "#4fd8ff");
+      yg.addColorStop(.5, "#a78bfa");
+      yg.addColorStop(1, "#ff6ac2");
+      ctx.fillStyle = yg;
+      ctx.font = "900 180px " + FONT;
+      ctx.fillText("2027", W / 2, y + 170);
+      y += 230;
+
+      /* 主人 */
+      ctx.fillStyle = "#c9d6f5";
+      ctx.font = "400 40px " + FONT;
+      ctx.fillText(name + " 的新年 Flag", W / 2, y + 60);
+      y += 90;
+
+      /* 三条 Flag */
+      const flags = [f1, f2, f3];
+      for (let i = 0; i < 3; i++) {
+        const ry = y + i * (118 + 24);
+        ctx.fillStyle = "rgba(255,255,255,.05)";
+        roundRect(ctx, padX, ry, W - padX * 2, 118, 24);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,.14)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const ng = ctx.createLinearGradient(padX + 20, 0, padX + 120, 0);
+        ng.addColorStop(0, "#4fd8ff");
+        ng.addColorStop(1, "#a78bfa");
+        ctx.fillStyle = ng;
+        ctx.font = "800 42px " + FONT;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(i + 1).padStart(2, "0"), padX + 40, ry + 59);
+
+        ctx.fillStyle = "#eef4ff";
+        ctx.font = "400 40px " + FONT;
+        ctx.fillText(flags[i], padX + 160, ry + 59);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "alphabetic";
+      }
+      y += 3 * 118 + 2 * 24;
+
+      /* 打气语 */
+      if (say) {
+        const sg = ctx.createLinearGradient(W / 2 - 200, 0, W / 2 + 200, 0);
+        sg.addColorStop(0, "#4fd8ff");
+        sg.addColorStop(1, "#ff6ac2");
+        ctx.fillStyle = sg;
+        ctx.font = "italic 400 32px " + FONT;
+        ctx.fillText("「" + say + "」", W / 2, y + 52);
+        y += sayH;
+      }
+
+      /* 倒计时 */
+      ctx.fillStyle = "rgba(255,255,255,.6)";
+      ctx.font = "400 26px " + FONT;
+      ctx.letterSpacing = "8px";
+      ctx.fillText(cdTitle.textContent, W / 2 + 4, y + 34);
+      ctx.letterSpacing = "0px";
+      const boxW = 170, boxH = 150, gap = 30;
+      const bx0 = (W - boxW * 4 - gap * 3) / 2;
+      const nums = [cd.d.textContent, cd.h.textContent, cd.m.textContent, cd.s.textContent];
+      const labs = ["天", "时", "分", "秒"];
+      for (let i = 0; i < 4; i++) {
+        const bx = bx0 + i * (boxW + gap), by = y + 64;
+        ctx.fillStyle = "rgba(255,255,255,.05)";
+        roundRect(ctx, bx, by, boxW, boxH, 24);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(79,216,255,.35)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.shadowColor = "rgba(79,216,255,.5)";
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = "#4fd8ff";
+        ctx.font = "800 60px " + FONT;
+        ctx.textBaseline = "middle";
+        ctx.fillText(nums[i], bx + boxW / 2, by + 68);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "rgba(255,255,255,.6)";
+        ctx.font = "400 22px " + FONT;
+        ctx.fillText(labs[i], bx + boxW / 2, by + 122);
+        ctx.textBaseline = "alphabetic";
+      }
+      y += 230;
+
+      /* 底部提示 */
+      ctx.fillStyle = "rgba(255,255,255,.5)";
+      ctx.font = "400 26px " + FONT;
+      ctx.fillText("🏁 立下 Flag，2027 我们一起实现", W / 2, y + 40);
+
+      return cv;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function flagToBlob(cv, cb) {
+    cv.toBlob(cb, "image/png");
+  }
+
+  function showImageOverlay(blob) {
+    const url = URL.createObjectURL(blob);
+    $("imgPreview").src = url;
+    $("imgOverlay").hidden = false;
+  }
+
+  function downloadPng(blob) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "2027新年Flag卡.png";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  const imgOverlay = $("imgOverlay");
+  $("imgClose").addEventListener("click", () => { imgOverlay.hidden = true; });
+  imgOverlay.addEventListener("click", e => { if (e.target === imgOverlay) imgOverlay.hidden = true; });
+
+  /* 💾 保存图片 */
+  $("saveBtnF").addEventListener("click", () => {
+    const cv = buildFlagCanvas();
+    if (!cv) { toast("生成失败，请重试"); return; }
+    flagToBlob(cv, blob => {
+      if (!blob) { toast("保存失败，请重试"); return; }
+      showImageOverlay(blob);
+      if (navigator.userAgent.indexOf("MicroMessenger") === -1) downloadPng(blob);
     });
   });
 
-  $("copyBtn").addEventListener("click", () => {
-    copyText($("linkInput").value).then(ok =>
-      toast(ok ? "✅ 已复制" : "请长按输入框手动复制"));
+  /* 📤 分享：直接分享图片（微信好友/朋友圈），不支持时走长按保存 */
+  $("shareBtn").addEventListener("click", () => {
+    const cv = buildFlagCanvas();
+    if (!cv) { toast("生成失败，请重试"); return; }
+    flagToBlob(cv, async blob => {
+      if (!blob) { toast("生成失败，请重试"); return; }
+      const file = new File([blob], "2027新年Flag卡.png", { type: "image/png" });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: "我的 2027 新年 Flag" });
+          return;
+        } catch (e) { /* 用户取消 */ }
+      }
+      showImageOverlay(blob);
+    });
   });
-
-  /* ─── 分享到微信好友 / 朋友圈 ─── */
-  const shareBtn = $("shareBtn"), shareGuide = $("shareGuide");
-  const SHARE_TEXT = "我的 2027 新年 Flag，一起立起来！";
-
-  async function shareUrl(url) {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: SHARE_TEXT, text: SHARE_TEXT, url: url });
-        return true;
-      } catch (e) { /* 取消或失败，走引导层 */ }
-    }
-    return false;
-  }
-
-  shareBtn.addEventListener("click", async () => {
-    const ok = await shareUrl(location.href);
-    if (!ok) shareGuide.hidden = false;
-  });
-
-  $("shareLinkBtn").addEventListener("click", async () => {
-    const ok = await shareUrl($("linkInput").value);
-    if (!ok) {
-      copyText($("linkInput").value);
-      shareGuide.hidden = false;
-    }
-  });
-
-  shareGuide.addEventListener("click", () => { shareGuide.hidden = true; });
 
   /* ─── 元旦倒计时 ─── */
   const target = new Date("2027-01-01T00:00:00+08:00").getTime();
