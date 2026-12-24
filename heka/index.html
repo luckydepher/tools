@@ -519,7 +519,7 @@
 <div class="img-overlay" id="imgOverlay" hidden>
   <div class="img-box">
     <img id="imgPreview" alt="生成的图片">
-    <p>长按图片保存到相册，即可发朋友圈</p>
+    <p>长按图片保存到相册，再到微信发好友或发朋友圈</p>
     <button class="btn ghost" id="imgClose" type="button">关闭</button>
   </div>
 </div>
@@ -968,18 +968,21 @@
     });
   });
 
-  /* 📤 分享：直接分享图片（微信好友/朋友圈），不支持时走长按保存 */
+  /* 📤 分享：微信内走长按保存（最稳），微信外尝试系统分享图片 */
   $("shareBtn").addEventListener("click", () => {
     const cv = buildCardCanvas();
     if (!cv) { toast("生成失败，请重试"); return; }
     cardToBlob(cv, async blob => {
       if (!blob) { toast("生成失败，请重试"); return; }
-      const file = new File([blob], "2027春节贺卡.png", { type: "image/png" });
-      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      const inWeChat = navigator.userAgent.indexOf("MicroMessenger") > -1;
+      if (!inWeChat && navigator.share && navigator.canShare) {
+        const file = new File([blob], "2027春节贺卡.png", { type: "image/png" });
         try {
-          await navigator.share({ files: [file], title: "2027 春节贺卡 · 送给你的专属祝福" });
-          return;
-        } catch (e) { /* 用户取消 */ }
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: "2027 春节贺卡 · 送给你的专属祝福" });
+            return;
+          }
+        } catch (e) { /* 失败或取消，走长按保存 */ }
       }
       showImageOverlay(blob);
     });
