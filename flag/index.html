@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2027 新年 Flag 卡 · 元旦</title>
+<!--
+  ═══════════════════════════════════════════════════
+  🏁 2027 新年 Flag 卡生成器（元旦 · 自助式工具）
+
+  定位：粉丝自己填、自己生成、自己分享，零人工引流款。
+  与春节贺卡的区别：现代深蓝星空风 vs 传统红金国风。
+
+  使用方式：
+  1. 右侧工作台填名字 + 3 个新年 Flag + 一句打气的话
+  2. 可点热门 Flag 一键填入，或点 🎲 随机来三个
+  3. 点「生成专属链接」→ 分享到朋友圈/小红书
+
+  想改热门 Flag 库：搜索 FLAG_POOL 修改即可
+  ═══════════════════════════════════════════════════
+-->
+<style>
+  :root {
+    --cyan: #4fd8ff;
+    --violet: #a78bfa;
+    --pink: #ff6ac2;
+    --ink: #eef4ff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+    background: linear-gradient(160deg, #05060f 0%, #101a3d 42%, #241245 78%, #150a2c 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ─── 星空气辉 ─── */
+  .glow {
+    position: fixed; z-index: 0; border-radius: 50%;
+    filter: blur(90px); opacity: .5; pointer-events: none;
+    animation: drift 18s ease-in-out infinite alternate;
+  }
+  .glow.g1 {
+    width: 46vmax; height: 46vmax; left: -12vmax; top: -14vmax;
+    background: radial-gradient(circle, rgba(79, 216, 255, .20), transparent 60%);
+  }
+  .glow.g2 {
+    width: 40vmax; height: 40vmax; right: -10vmax; bottom: -12vmax;
+    background: radial-gradient(circle, rgba(167, 139, 250, .22), transparent 60%);
+    animation-delay: -9s;
+  }
+  @keyframes drift {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(6vmax, 4vmax) scale(1.15); }
+  }
+
+  canvas { position: fixed; inset: 0; pointer-events: none; }
+  #stars { z-index: 1; }
+
+  /* ─── 卡片 ─── */
+  .card {
+    position: relative; z-index: 3;
+    width: min(92vw, 560px);
+    max-height: 94vh; overflow-y: auto;
+    padding: clamp(26px, 5vh, 46px) clamp(20px, 5vw, 48px);
+    text-align: center;
+    background: rgba(255, 255, 255, .05);
+    border: 1.5px solid rgba(255, 255, 255, .16);
+    border-radius: 22px;
+    outline: 1px solid rgba(167, 139, 250, .35);
+    outline-offset: 7px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 18px 60px rgba(0, 0, 0, .5), 0 0 40px rgba(124, 102, 255, .12);
+    animation: cardIn 1.2s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(36px) scale(.96); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .subtitle {
+    margin-bottom: 8px;
+    font-size: 12px; letter-spacing: 6px; text-indent: 6px;
+    color: var(--cyan);
+  }
+
+  .big-year {
+    font-size: clamp(64px, 17vw, 100px);
+    font-weight: 900; letter-spacing: 8px; line-height: 1.15;
+    background: linear-gradient(120deg, var(--cyan), var(--violet), var(--pink), var(--cyan));
+    background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+    animation: shine 6s linear infinite;
+    filter: drop-shadow(0 0 24px rgba(124, 102, 255, .35));
+  }
+  @keyframes shine { to { background-position: 300% 0; } }
+
+  .owner {
+    margin-top: 4px;
+    font-size: clamp(16px, 4vw, 19px);
+    color: #c9d6f5; letter-spacing: 2px;
+  }
+
+  .flags {
+    margin-top: 24px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .flag {
+    display: flex; align-items: center; gap: 14px;
+    padding: 13px 16px; border-radius: 14px;
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid rgba(255, 255, 255, .14);
+    transition: .3s;
+  }
+  .flag:hover {
+    border-color: rgba(79, 216, 255, .5);
+    box-shadow: 0 0 18px rgba(79, 216, 255, .15);
+  }
+  .flag .num {
+    font-size: 20px; font-weight: 800; min-width: 40px;
+    background: linear-gradient(135deg, var(--cyan), var(--violet));
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+  }
+  .flag .txt {
+    flex: 1; text-align: left;
+    font-size: clamp(16px, 4vw, 19px);
+    color: var(--ink); letter-spacing: 1px;
+  }
+
+  .slogan {
+    margin-top: 20px;
+    font-size: 15px; letter-spacing: 2px; font-style: italic;
+    background: linear-gradient(120deg, var(--cyan), var(--pink));
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+  }
+
+  .countdown-title {
+    margin-top: 26px;
+    font-size: 13px; letter-spacing: 4px;
+    color: rgba(255, 255, 255, .6);
+  }
+  .countdown {
+    display: flex; justify-content: center;
+    gap: clamp(8px, 2.5vw, 16px); margin-top: 12px;
+  }
+  .cd-box {
+    min-width: clamp(52px, 14vw, 70px);
+    padding: 10px 4px 8px; border-radius: 12px;
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid rgba(79, 216, 255, .35);
+  }
+  .cd-num {
+    display: block;
+    font-size: clamp(22px, 5.5vw, 30px); font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--cyan);
+    text-shadow: 0 0 14px rgba(79, 216, 255, .5);
+  }
+  .cd-label {
+    display: block; margin-top: 3px;
+    font-size: 12px; letter-spacing: 2px;
+    color: rgba(255, 255, 255, .6);
+  }
+
+  .hint {
+    margin-top: 24px;
+    font-size: 13px; letter-spacing: 2px;
+    color: rgba(255, 255, 255, .5);
+    animation: breathe 3s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%, 100% { opacity: .35; }
+    50%      { opacity: .8; }
+  }
+
+  /* ─── Flag 工作台 ─── */
+  .editor {
+    position: fixed; z-index: 10;
+    top: 12px; right: 12px; bottom: 12px; width: 320px;
+    padding: 16px; overflow-y: auto;
+    border-radius: 16px; color: #fff;
+    background: rgba(10, 8, 24, .84);
+    border: 1px solid rgba(167, 139, 250, .45);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex; flex-direction: column; gap: 10px;
+    font-size: 14px;
+  }
+  .editor.hidden { display: none; }
+
+  .editor h2 {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 16px; color: var(--cyan); margin: 0; letter-spacing: 1px;
+  }
+  .close-btn {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .08);
+    color: #fff; cursor: pointer; font-size: 14px; line-height: 1;
+  }
+  .editor label { display: flex; flex-direction: column; gap: 5px; color: rgba(255, 255, 255, .85); }
+  .editor input {
+    background: rgba(255, 255, 255, .1);
+    border: 1px solid rgba(255, 255, 255, .25);
+    color: #fff; border-radius: 8px; padding: 8px 10px;
+    font-size: 14px; font-family: inherit;
+    user-select: text; -webkit-user-select: text;
+  }
+  .editor input:focus { outline: 1px solid var(--cyan); }
+
+  .chips-label { color: rgba(255, 255, 255, .85); margin-bottom: -4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    padding: 5px 10px; border-radius: 14px; font-size: 12px;
+    background: rgba(255, 255, 255, .08);
+    border: 1px solid rgba(255, 255, 255, .18);
+    color: #dbe6ff; cursor: pointer; font-family: inherit;
+  }
+  .chip:hover { border-color: var(--cyan); color: #fff; }
+
+  .btn {
+    background: linear-gradient(120deg, #4fd8ff, #a78bfa);
+    color: #0b0b1c; border: none; border-radius: 10px;
+    padding: 11px; font-size: 15px; font-weight: 700; letter-spacing: 2px;
+    cursor: pointer; font-family: inherit;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn.ghost {
+    background: rgba(255, 255, 255, .12); color: #fff;
+    font-weight: 400; letter-spacing: 1px;
+  }
+
+  #linkBox { display: none; flex-direction: column; gap: 6px; }
+  #linkBox.show { display: flex; }
+  #linkBox input { font-size: 12px; }
+
+  .tip { font-size: 12px; color: rgba(255, 255, 255, .55); line-height: 1.8; }
+
+  .toggle {
+    position: fixed; z-index: 11; right: 14px; bottom: 14px;
+    width: 48px; height: 48px; border-radius: 50%;
+    border: 2px solid rgba(79, 216, 255, .6);
+    background: rgba(10, 8, 24, .85); color: var(--cyan);
+    font-size: 20px; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .4);
+  }
+  .toggle.hidden { display: none; }
+
+  .toast {
+    position: fixed; z-index: 20; left: 50%; bottom: 84px;
+    transform: translateX(-50%) translateY(16px);
+    background: rgba(0, 0, 0, .85); color: var(--cyan);
+    padding: 10px 20px; border-radius: 22px; font-size: 14px;
+    border: 1px solid rgba(79, 216, 255, .4);
+    opacity: 0; transition: .3s; pointer-events: none;
+    max-width: 86vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 640px) {
+    .editor { left: 12px; right: 12px; top: auto; width: auto; max-height: 62vh; }
+  }
+</style>
+</head>
+<body>
+
+<div class="glow g1" aria-hidden="true"></div>
+<div class="glow g2" aria-hidden="true"></div>
+<canvas id="stars" aria-hidden="true"></canvas>
+
+<main class="card">
+  <div class="subtitle">✦ NEW YEAR FLAGS ✦</div>
+  <div class="big-year">2027</div>
+  <div class="owner" id="ownerText">小鹿 的新年 Flag</div>
+
+  <div class="flags">
+    <div class="flag"><span class="num">01</span><span class="txt" id="flag1Text"></span></div>
+    <div class="flag"><span class="num">02</span><span class="txt" id="flag2Text"></span></div>
+    <div class="flag"><span class="num">03</span><span class="txt" id="flag3Text"></span></div>
+  </div>
+
+  <div class="slogan" id="sloganText"></div>
+
+  <div class="countdown-title" id="cdTitle">距 2027 年还有</div>
+  <div class="countdown">
+    <div class="cd-box"><span class="cd-num" id="cd-d">--</span><span class="cd-label">天</span></div>
+    <div class="cd-box"><span class="cd-num" id="cd-h">--</span><span class="cd-label">时</span></div>
+    <div class="cd-box"><span class="cd-num" id="cd-m">--</span><span class="cd-label">分</span></div>
+    <div class="cd-box"><span class="cd-num" id="cd-s">--</span><span class="cd-label">秒</span></div>
+  </div>
+
+  <p class="hint">🏁 立下 Flag，2027 我们一起实现</p>
+</main>
+
+<!-- ─── Flag 工作台（自助式） ─── -->
+<aside class="editor" id="editor">
+  <h2>🏁 Flag 卡工作台 <button class="close-btn" id="closeBtn" type="button">✕</button></h2>
+
+  <label>你的名字
+    <input id="f-name" type="text" placeholder="如：小鹿">
+  </label>
+  <label>Flag 01
+    <input id="f-f1" type="text" placeholder="如：💰 暴富暴富">
+  </label>
+  <label>Flag 02
+    <input id="f-f2" type="text" placeholder="如：🏃 瘦十斤">
+  </label>
+  <label>Flag 03
+    <input id="f-f3" type="text" placeholder="如：❤️ 成功脱单">
+  </label>
+  <label>一句打气的话（可选）
+    <input id="f-say" type="text" placeholder="如：2027，全力以赴">
+  </label>
+
+  <div class="chips-label">热门 Flag（点一下填入空位）</div>
+  <div class="chips" id="chips"></div>
+  <button class="btn ghost" id="randomBtn" type="button">🎲 随机来三个</button>
+
+  <button class="btn" id="genBtn" type="button">🔗 生成专属链接</button>
+
+  <div id="linkBox">
+    <input id="linkInput" type="text" readonly>
+    <button class="btn ghost" id="copyBtn" type="button">复制链接</button>
+    <p class="tip" id="fileNote" hidden>⚠️ 当前链接是在本地/预览环境中生成的，无法分享；请上传到 GitHub 后在正式网址上生成。</p>
+  </div>
+</aside>
+
+<button class="toggle" id="toggleBtn" type="button" title="打开工作台">⚙</button>
+<div class="toast" id="toast"></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+
+  /* ─── 热门 Flag 库（可直接修改） ─── */
+  const FLAG_POOL = [
+    "💰 暴富暴富暴富", "🏃 瘦 10 斤", "❤️ 成功脱单", "📚 读完 30 本书",
+    "✈️ 去 3 个城市旅行", "💪 坚持健身 100 天", "💤 早睡早起不熬夜",
+    "🍚 学会做 10 道菜", "📷 拍 100 张好看照片", "💼 升职加薪",
+    "🏠 攒钱买下小窝", "🐱 养一只猫", "🎸 学会一门乐器",
+    "🌊 看一次海上日出", "📈 副业收入破万", "🧘 心态平和少焦虑",
+    "👨‍👩‍👧 多陪爸妈吃饭", "🎯 拿下驾照"
+  ];
+
+  const DEFAULTS = {
+    name: "小鹿",
+    f1: "💰 暴富暴富",
+    f2: "🏃 瘦十斤",
+    f3: "❤️ 成功脱单",
+    say: "2027，全力以赴",
+  };
+
+  /* ─── 提示与复制 ─── */
+  let toastTimer;
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (_) {}
+      ta.remove();
+      return ok;
+    }
+  }
+
+  /* ─── 卡片渲染 ─── */
+  const nameEl = $("f-name"), f1El = $("f-f1"), f2El = $("f-f2"),
+        f3El = $("f-f3"), sayEl = $("f-say");
+  const ownerText = $("ownerText"), flag1Text = $("flag1Text"),
+        flag2Text = $("flag2Text"), flag3Text = $("flag3Text"),
+        sloganText = $("sloganText");
+
+  function render() {
+    const name = nameEl.value.trim() || "我";
+    ownerText.textContent = name + " 的新年 Flag";
+    flag1Text.textContent = f1El.value.trim() || "💫 待定";
+    flag2Text.textContent = f2El.value.trim() || "💫 待定";
+    flag3Text.textContent = f3El.value.trim() || "💫 待定";
+    const say = sayEl.value.trim();
+    sloganText.textContent = say ? "「" + say + "」" : "";
+    sloganText.style.display = say ? "" : "none";
+  }
+
+  nameEl.value = params.get("name") || DEFAULTS.name;
+  f1El.value = params.get("f1") || DEFAULTS.f1;
+  f2El.value = params.get("f2") || DEFAULTS.f2;
+  f3El.value = params.get("f3") || DEFAULTS.f3;
+  sayEl.value = params.get("say") || DEFAULTS.say;
+  render();
+  [nameEl, f1El, f2El, f3El, sayEl].forEach(el => el.addEventListener("input", render));
+
+  /* ─── 热门 Flag 一键填入 ─── */
+  const chipsBox = $("chips");
+  FLAG_POOL.forEach(flag => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = flag;
+    b.addEventListener("click", () => {
+      const slots = [f1El, f2El, f3El];
+      const empty = slots.find(s => !s.value.trim());
+      if (empty) { empty.value = flag; render(); }
+      else toast("三个 Flag 已满，点「🎲 随机来三个」换一批");
+    });
+    chipsBox.appendChild(b);
+  });
+
+  $("randomBtn").addEventListener("click", () => {
+    const pool = FLAG_POOL.slice();
+    const picked = [];
+    for (let i = 0; i < 3; i++) {
+      picked.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    }
+    f1El.value = picked[0]; f2El.value = picked[1]; f3El.value = picked[2];
+    render();
+    toast("🎲 已随机生成三个 Flag，不满意再点一次");
+  });
+
+  /* ─── 工作台开关 ─── */
+  const editor = $("editor"), toggleBtn = $("toggleBtn");
+  function showEditor() { editor.classList.remove("hidden"); toggleBtn.classList.add("hidden"); }
+  function hideEditor() { editor.classList.add("hidden"); toggleBtn.classList.remove("hidden"); }
+  toggleBtn.addEventListener("click", showEditor);
+  $("closeBtn").addEventListener("click", hideEditor);
+
+  const isCustomLink = params.has("name") || params.has("f1") ||
+                       params.has("f2") || params.has("f3") || params.has("say");
+  if (isCustomLink) hideEditor();
+
+  /* ─── 生成专属链接 ─── */
+  $("genBtn").addEventListener("click", () => {
+    const q = new URLSearchParams();
+    q.set("name", nameEl.value.trim() || DEFAULTS.name);
+    q.set("f1", f1El.value.trim());
+    q.set("f2", f2El.value.trim());
+    q.set("f3", f3El.value.trim());
+    if (sayEl.value.trim()) q.set("say", sayEl.value.trim());
+
+    const protocol = location.protocol;
+    const shareable = protocol === "http:" || protocol === "https:";
+    const base = shareable
+      ? location.origin + location.pathname
+      : location.href.split("?")[0];
+    const url = base + "?" + q.toString();
+
+    $("linkInput").value = url;
+    $("linkBox").classList.add("show");
+    $("fileNote").hidden = shareable;
+    copyText(url).then(ok => {
+      if (!shareable) {
+        toast("⚠️ 此链接仅在本机有效，不能分享；请到 GitHub 正式网址上生成");
+      } else {
+        toast(ok ? "✅ 专属 Flag 卡链接已生成并复制，快去分享吧！"
+                 : "链接已生成，请点「复制链接」手动复制");
+      }
+    });
+  });
+
+  $("copyBtn").addEventListener("click", () => {
+    copyText($("linkInput").value).then(ok =>
+      toast(ok ? "✅ 已复制" : "请长按输入框手动复制"));
+  });
+
+  /* ─── 元旦倒计时 ─── */
+  const target = new Date("2027-01-01T00:00:00+08:00").getTime();
+  const cdTitle = $("cdTitle");
+  const cd = { d: $("cd-d"), h: $("cd-h"), m: $("cd-m"), s: $("cd-s") };
+  const pad = n => String(n).padStart(2, "0");
+
+  function tick() {
+    const diff = target - Date.now();
+    if (diff <= 0) {
+      cdTitle.textContent = "2027 已到！新年快乐";
+      cd.d.textContent = "🎉"; cd.h.textContent = "🥂";
+      cd.m.textContent = "✨"; cd.s.textContent = "🚀";
+      return;
+    }
+    const s = Math.floor(diff / 1000);
+    cd.d.textContent = pad(Math.floor(s / 86400));
+    cd.h.textContent = pad(Math.floor(s / 3600) % 24);
+    cd.m.textContent = pad(Math.floor(s / 60) % 60);
+    cd.s.textContent = pad(s % 60);
+  }
+  tick();
+  setInterval(tick, 500);
+
+  /* ─── 星空 ─── */
+  const sCanvas = $("stars"), sctx = sCanvas.getContext("2d");
+  let W = 0, H = 0;
+
+  function resize() {
+    W = sCanvas.width = innerWidth;
+    H = sCanvas.height = innerHeight;
+  }
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  const stars = [], dust = [], meteors = [];
+
+  function initSky() {
+    stars.length = 0;
+    dust.length = 0;
+    for (let i = 0; i < 150; i++) {
+      stars.push({
+        x: rand(0, W), y: rand(0, H),
+        r: rand(.4, 1.4), o: rand(.3, .9),
+        tw: rand(.5, 2.5), ph: rand(0, Math.PI * 2),
+      });
+    }
+    for (let i = 0; i < 40; i++) {
+      dust.push({
+        x: rand(0, W), y: rand(0, H),
+        r: rand(1, 2.5), vy: rand(-.15, -.4), vx: rand(-.1, .1),
+        o: rand(.15, .5), hue: pick([195, 255, 265, 320]),
+      });
+    }
+  }
+
+  function spawnMeteor() {
+    meteors.push({
+      x: rand(W * .1, W * .9), y: rand(0, H * .4),
+      vx: rand(-9, -6), vy: rand(3, 4.5), life: 1,
+    });
+  }
+  let lastMeteor = performance.now(), nextMeteor = rand(4000, 8000);
+
+  function skyLoop(now) {
+    sctx.clearRect(0, 0, W, H);
+
+    /* 星点闪烁 */
+    for (const s of stars) {
+      const tw = .6 + .4 * Math.sin(now / 1000 * s.tw + s.ph);
+      sctx.globalAlpha = s.o * tw;
+      sctx.fillStyle = "#ffffff";
+      sctx.beginPath();
+      sctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      sctx.fill();
+    }
+
+    /* 漂浮光尘 */
+    for (const d of dust) {
+      d.x += d.vx;
+      d.y += d.vy;
+      if (d.y < -5) { d.y = H + 5; d.x = rand(0, W); }
+      if (d.x < -5) d.x = W + 5;
+      if (d.x > W + 5) d.x = -5;
+      sctx.globalAlpha = d.o;
+      sctx.fillStyle = "hsla(" + d.hue + ", 90%, 75%, 1)";
+      sctx.beginPath();
+      sctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      sctx.fill();
+    }
+
+    /* 流星 */
+    if (now - lastMeteor > nextMeteor) {
+      spawnMeteor();
+      lastMeteor = now;
+      nextMeteor = rand(5000, 10000);
+    }
+    for (let i = meteors.length - 1; i >= 0; i--) {
+      const m = meteors[i];
+      m.x += m.vx; m.y += m.vy; m.life -= .018;
+      if (m.life <= 0) { meteors.splice(i, 1); continue; }
+      const grad = sctx.createLinearGradient(m.x, m.y, m.x - m.vx * 10, m.y - m.vy * 10);
+      grad.addColorStop(0, "rgba(255,255,255," + (m.life * .9) + ")");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      sctx.strokeStyle = grad;
+      sctx.lineWidth = 1.6;
+      sctx.beginPath();
+      sctx.moveTo(m.x, m.y);
+      sctx.lineTo(m.x - m.vx * 10, m.y - m.vy * 10);
+      sctx.stroke();
+    }
+
+    sctx.globalAlpha = 1;
+    requestAnimationFrame(skyLoop);
+  }
+
+  resize();
+  initSky();
+  requestAnimationFrame(skyLoop);
+  window.addEventListener("resize", () => { resize(); initSky(); });
+</script>
+</body>
+</html>
